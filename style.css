@@ -1,0 +1,420 @@
+:root {
+  --bg: #ffffff;
+  --border: #1a1418;
+  --stroke: 3px;
+  --text: #1a1418;
+  --muted: #7a7376;
+  --accent-box: #1a1418;
+  --accent-ink: #ffffff;
+  --radius: 4px;
+  --page-pad-x: clamp(14px, 3vw, 32px);
+  --page-pad-y: clamp(6px, 1.2vh, 12px);
+  --content-max: 760px;
+  --control: 52px;
+  --ui-font: clamp(16px, 2vw, 20px);
+  --ui-pad-y: 14px;
+  --ui-pad-x: 16px;
+  /* Shared rhythm: title↔question, hearts↔answers */
+  --section-gap: 14px;
+  /* Extra lift between answer grid and the guess field */
+  --guess-gap: 28px;
+  /* Optical vertical nudge for Courier Prime metrics (extra descent in em-box) */
+  --text-nudge: 0.28em;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Courier Prime", "Courier New", monospace;
+  -webkit-font-smoothing: antialiased;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.game {
+  width: 100%;
+  height: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--page-pad-y) var(--page-pad-x);
+  padding-bottom: max(var(--page-pad-y), env(safe-area-inset-bottom));
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* —— Header —— */
+.header {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: start;
+  /* Equal side gutters so the title stays screen-centered between icons. */
+  padding: 0 calc(var(--control) + 12px) var(--section-gap);
+  background: var(--bg);
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  width: var(--control);
+  height: var(--control);
+  padding: 0;
+  border: var(--stroke) solid var(--border);
+  background: var(--accent-box);
+  color: var(--accent-ink);
+  cursor: pointer;
+  appearance: none;
+  border-radius: var(--radius);
+}
+
+.icon-btn--help,
+.icon-btn--menu {
+  position: absolute;
+  top: max(var(--page-pad-y), env(safe-area-inset-top));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--text);
+}
+
+.icon-btn--help {
+  left: max(var(--page-pad-x), env(safe-area-inset-left));
+}
+
+.icon-btn--menu {
+  right: max(var(--page-pad-x), env(safe-area-inset-right));
+}
+
+.icon-btn--help svg,
+.icon-btn--menu svg {
+  display: block;
+}
+
+.icon-btn:active {
+  transform: translateY(1px);
+}
+
+.title-block {
+  text-align: center;
+  padding-top: 2px;
+  width: 100%;
+}
+
+.game-title {
+  margin: 0;
+  font-size: clamp(22px, 2.8vw, 30px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+}
+
+.day-label {
+  margin: 4px 0 0;
+  font-size: clamp(15px, 1.8vw, 18px);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+/* —— Question —— */
+.question {
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ui-pad-y) var(--ui-pad-x);
+  border: var(--stroke) solid var(--border);
+  background: var(--bg);
+  border-radius: var(--radius);
+  flex-shrink: 0;
+  width: fit-content;
+  max-width: 100%;
+  align-self: center;
+}
+
+.question p {
+  margin: 0;
+  font-size: var(--ui-font);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+  /* Optical center for Courier metrics without shifting the box */
+  padding-top: var(--text-nudge);
+}
+
+/* —— Visual / plate —— */
+.visual {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  /* Bleed into page side padding so the plate can grow wider. */
+  padding: 2px 0 0;
+  margin-left: calc(-1 * var(--page-pad-x));
+  margin-right: calc(-1 * var(--page-pad-x));
+  width: calc(100% + 2 * var(--page-pad-x));
+  overflow: hidden;
+  background: transparent;
+}
+
+.visual .lives {
+  /* Keep hearts fully in view while the plate stage can still clip. */
+  overflow: visible;
+  z-index: 2;
+}
+
+.plate-stage {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  margin: 0 auto;
+}
+
+.plate-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: transparent;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.lives {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 12px;
+  margin: 0 0 var(--section-gap);
+  flex-shrink: 0;
+  height: 64px;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.life-slot {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  overflow: visible;
+}
+
+.heart-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: transparent;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* —— Answers —— */
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 0 var(--guess-gap);
+  flex-shrink: 0;
+}
+
+.answer-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.answer-row--solo {
+  display: flex;
+  justify-content: center;
+}
+
+.answer-row--solo .answer {
+  width: calc((100% - 10px) / 2);
+}
+
+.answer {
+  --pct-w: 58px;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0;
+  min-height: calc(var(--ui-font) * 1.35 + var(--ui-pad-y) * 2);
+  min-width: 0;
+  padding: 0;
+  border: var(--stroke) solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--ui-font);
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  appearance: none;
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+
+.answer:active:not(.answer--blank) {
+  background: #f0ecee;
+}
+
+.answer-label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--text-nudge) var(--ui-pad-x) 0;
+  text-align: center;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.answer-pct {
+  flex: 0 0 var(--pct-w);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Bleed under the parent border so no hairline shows at the edges */
+  margin: calc(-1 * var(--stroke));
+  margin-left: 0;
+  padding: calc(var(--stroke) + var(--text-nudge)) var(--stroke) var(--stroke) 0;
+  background: var(--accent-box);
+  color: var(--accent-ink);
+  font-size: var(--ui-font);
+  font-weight: 700;
+  line-height: 1;
+  border-left: var(--stroke) solid var(--border);
+  box-sizing: border-box;
+}
+
+.answer--blank {
+  background: var(--accent-box);
+  cursor: default;
+  min-height: calc(var(--ui-font) * 1.35 + var(--ui-pad-y) * 2);
+}
+
+/* —— Guess input —— */
+.guess {
+  display: grid;
+  grid-template-columns: var(--control) 1fr var(--control);
+  gap: 10px;
+  padding: 0;
+  flex-shrink: 0;
+  align-items: stretch;
+  min-height: var(--control);
+}
+
+.char-count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--stroke) solid var(--border);
+  background: var(--bg);
+  font-size: var(--ui-font);
+  font-weight: 700;
+  line-height: 1;
+  border-radius: var(--radius);
+  padding-top: var(--text-nudge);
+}
+
+.guess-input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: var(--text-nudge) var(--ui-pad-x) 0;
+  border: var(--stroke) solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--ui-font);
+  font-weight: 400;
+  line-height: 1;
+  outline: none;
+  appearance: none;
+  border-radius: var(--radius);
+}
+
+.guess-input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.guess-input:focus {
+  background: #f5f2f3;
+}
+
+.submit-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--stroke) solid var(--border);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  appearance: none;
+  padding: 0;
+  border-radius: var(--radius);
+  line-height: 0;
+}
+
+.submit-btn:active {
+  transform: translateY(1px);
+}
+
+.submit-btn svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  /* Arrow glyph sits high in the viewBox — nudge down for optical center */
+  transform: translateY(5px);
+}
+
+@media (max-height: 700px) {
+  :root {
+    --section-gap: 10px;
+    --guess-gap: 20px;
+  }
+
+  .answers {
+    gap: 6px;
+  }
+
+  .lives {
+    height: 48px;
+  }
+
+  .life-slot {
+    width: 44px;
+    height: 44px;
+  }
+}
