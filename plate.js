@@ -377,6 +377,13 @@ export function mountPlate(container) {
 
   scene.add(createGroundShadow());
 
+  // Food stays hidden until its answer is found, so the plate doesn't give
+  // answers away. Names match `model` in puzzles.js.
+  const items = { croissant, bagel, coffee: coffeeSpin };
+  for (const item of Object.values(items)) item.visible = false;
+  const popping = new Map(); // item → { start frame, full-size scale }
+  const POP = 24;
+
   // View-space contain fit from plate + coffee vertices.
   const viewExt = { maxX: 0, maxY: 0 };
   const corner = new THREE.Vector3();
@@ -468,13 +475,29 @@ export function mountPlate(container) {
     coffeeSpin.rotation.y -= 0.014;
     pivot.rotation.x = baseTiltX + Math.sin(frame * 0.004) * 0.025;
     pivot.rotation.z = Math.sin(frame * 0.003) * 0.015;
+    for (const [item, pop] of popping) {
+      const t = Math.min(1, (frame - pop.start) / POP);
+      // Ease-out-back: overshoots a touch, then settles at full size.
+      const s = 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2);
+      item.scale.setScalar(pop.scale * Math.max(0.001, s));
+      if (t === 1) popping.delete(item);
+    }
     renderer.render(scene, camera);
     raf = requestAnimationFrame(tick);
   };
 
   tick();
 
-  return () => {
+  /** Put a food item on the plate. Unknown names (no 3D model yet) are ignored. */
+  const reveal = (name) => {
+    const item = items[name];
+    if (!item || item.visible) return;
+    item.visible = true;
+    popping.set(item, { start: frame, scale: item.scale.x });
+    item.scale.setScalar(0.001);
+  };
+
+  const dispose = () => {
     cancelAnimationFrame(raf);
     resizeObserver.disconnect();
     scene.traverse((child) => {
@@ -494,4 +517,6 @@ export function mountPlate(container) {
     renderer.dispose();
     renderer.domElement.remove();
   };
+
+  return { reveal, dispose };
 }

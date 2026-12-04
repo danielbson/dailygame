@@ -68,20 +68,23 @@ function createHeartSlot(container, filled) {
   key.position.set(2, 3, 2);
   scene.add(key);
 
-  const heart = createHeartMesh(filled);
-  const bounds = new THREE.Box3().setFromObject(heart);
-  const height = bounds.max.y - bounds.min.y;
-  // Tip planted — Y spin turns front face → back → front around the bottom.
-  heart.position.y = -bounds.min.y;
+  // Build both looks up front so losing a heart is a visibility swap, not a rebuild.
+  const looks = [true, false].map((isFilled) => {
+    const heart = createHeartMesh(isFilled);
+    const bounds = new THREE.Box3().setFromObject(heart);
+    const height = bounds.max.y - bounds.min.y;
+    // Tip planted — Y spin turns front face → back → front around the bottom.
+    heart.position.y = -bounds.min.y;
 
-  const pivot = new THREE.Group();
-  pivot.add(heart);
-  scene.add(pivot);
-
-  const half = height * 0.72;
-  const lookY = height * 0.48;
+    const pivot = new THREE.Group();
+    pivot.add(heart);
+    scene.add(pivot);
+    return { filled: isFilled, pivot, half: height * 0.72, lookY: height * 0.48 };
+  });
+  let look = looks[0];
 
   const syncSize = () => {
+    const { half, lookY } = look;
     const cssW = Math.max(1, container.clientWidth || 40);
     const cssH = Math.max(1, container.clientHeight || 40);
     renderer.setSize(Math.max(48, Math.round(cssW)), Math.max(48, Math.round(cssH)), false);
@@ -104,12 +107,24 @@ function createHeartSlot(container, filled) {
     camera.updateProjectionMatrix();
   };
 
-  syncSize();
+  const setFilled = (value) => {
+    look = looks.find((l) => l.filled === value);
+    for (const l of looks) l.pivot.visible = l === look;
+    syncSize();
+  };
+
+  setFilled(filled);
   const resizeObserver = new ResizeObserver(syncSize);
   resizeObserver.observe(container);
 
   return {
-    pivot,
+    setFilled,
+    setPose: (rotY, scale) => {
+      for (const l of looks) {
+        l.pivot.rotation.set(0, rotY, 0);
+        l.pivot.scale.setScalar(scale);
+      }
+    },
     render: () => renderer.render(scene, camera),
     dispose: () => {
       resizeObserver.disconnect();
@@ -128,13 +143,17 @@ function createHeartSlot(container, filled) {
 
 export function mountLives(container) {
   const slots = [...container.querySelectorAll(".life-slot")];
-  const hearts = slots.map((slot) =>
-    createHeartSlot(slot, slot.dataset.filled === "true")
-  );
+  const hearts = slots.map((slot) => ({
+    slot,
+    view: createHeartSlot(slot, slot.dataset.filled === "true"),
+    lostAt: -Infinity,
+  }));
 
   // Shared clock: all hearts spin 360° on Y together (front → back → front).
   const PERIOD = 280;
   const SPIN = 110;
+  // A heart that was just lost does its own fast double spin with a bump.
+  const LOSS = 40;
   let frame = 0;
   let raf = 0;
 
@@ -146,15 +165,37 @@ export function mountLives(container) {
       rotY = (local / SPIN) * Math.PI * 2;
     }
     for (const h of hearts) {
-      h.pivot.rotation.set(0, rotY, 0);
-      h.render();
+      const sinceLoss = frame - h.lostAt;
+      if (sinceLoss < LOSS) {
+        const t = sinceLoss / LOSS;
+        const eased = 1 - Math.pow(1 - t, 3);
+        h.view.setPose(eased * Math.PI * 4, 1 + 0.15 * Math.sin(t * Math.PI));
+      } else {
+        h.view.setPose(rotY, 1);
+      }
+      h.view.render();
     }
     raf = requestAnimationFrame(tick);
   };
   tick();
 
-  return () => {
-    cancelAnimationFrame(raf);
-    hearts.forEach((h) => h.dispose());
+  /** Show `remaining` filled hearts, emptying from the right. */
+  const setRemaining = (remaining) => {
+    hearts.forEach((h, i) => {
+      const filled = i < remaining;
+      if (h.slot.dataset.filled === String(filled)) return;
+      h.slot.dataset.filled = String(filled);
+      h.view.setFilled(filled);
+      if (!filled) h.lostAt = frame;
+    });
+    container.setAttribute("aria-label", `${remaining} of ${hearts.length} lives remaining`);
+  };
+
+  return {
+    setRemaining,
+    dispose: () => {
+      cancelAnimationFrame(raf);
+      hearts.forEach((h) => h.view.dispose());
+    },
   };
 }
