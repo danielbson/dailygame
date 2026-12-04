@@ -1,0 +1,9 @@
+[
+  {
+    "id": "nyc-breakfast",
+    "prompt": "Name the most eaten breakfast items (food and drinks) by New Yorkers.",
+    "notes": "Answers can be foods or drinks. Population: people who live in New York City.",
+    "survey_field": "breakfast",
+    "filters": { "city": "New York" }
+  }
+]
