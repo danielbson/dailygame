@@ -1,12 +1,12 @@
 import { mountPlate } from "./plate.js";
 import { mountLives } from "./hearts.js";
-import { createGame } from "./game.js";
+import { createGame, parse, GUESS_SECONDS } from "./game.js";
 import { puzzleForToday } from "./puzzles.js";
 
 const form = document.getElementById("guess-form");
 const input = document.getElementById("guess-input");
 const submit = form.querySelector(".submit-btn");
-const charCount = document.querySelector(".char-count");
+const timerEl = document.getElementById("guess-timer");
 const toast = document.getElementById("toast");
 const slots = [...document.querySelectorAll(".answer[data-rank]")];
 
@@ -60,7 +60,12 @@ function shake() {
   form.classList.add("guess--shake");
 }
 
+function heartsLeftMessage() {
+  return game.hearts === 1 ? "1 heart left" : `${game.hearts} hearts left`;
+}
+
 function endGame(status) {
+  stopTimer();
   input.disabled = true;
   submit.disabled = true;
   input.placeholder = "Come back tomorrow";
@@ -78,19 +83,34 @@ function endGame(status) {
   say("Out of hearts", { stay: true });
 }
 
-input.addEventListener("input", () => {
-  const remaining = input.maxLength - input.value.length;
-  charCount.textContent = String(remaining);
-});
+let secondsLeft = GUESS_SECONDS;
+let timerId = 0;
 
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const value = input.value.trim();
-  if (!value) return;
-  input.value = "";
-  charCount.textContent = String(input.maxLength);
+function renderTimer() {
+  timerEl.textContent = String(secondsLeft);
+  timerEl.setAttribute("aria-label", `${secondsLeft} seconds left`);
+}
 
-  const result = game.guess(value);
+function stopTimer() {
+  clearInterval(timerId);
+  timerId = 0;
+}
+
+function startTimer() {
+  stopTimer();
+  secondsLeft = GUESS_SECONDS;
+  renderTimer();
+  timerId = setInterval(() => {
+    secondsLeft -= 1;
+    renderTimer();
+    if (secondsLeft <= 0) {
+      stopTimer();
+      onTimeout();
+    }
+  }, 1000);
+}
+
+function applyResult(result) {
   switch (result.kind) {
     case "correct":
       revealAnswer(result.index);
@@ -102,15 +122,50 @@ form.addEventListener("submit", (event) => {
     case "repeat":
       say("You already tried that");
       break;
-    case "wrong": {
+    case "wrong":
       lives.setRemaining(game.hearts);
       shake();
-      const left = game.hearts === 1 ? "1 heart left" : `${game.hearts} hearts left`;
-      say(`Not on the board · ${left}`);
+      say(`Not on the board · ${heartsLeftMessage()}`);
       break;
-    }
+    case "timeout":
+      lives.setRemaining(game.hearts);
+      shake();
+      say(`Time's up · ${heartsLeftMessage()}`);
+      break;
+    case "empty":
+      return;
   }
 
   if (result.status !== "playing") endGame(result.status);
-  else input.focus();
+  else {
+    startTimer();
+    input.focus();
+  }
+}
+
+function submitGuess(value) {
+  input.value = "";
+  applyResult(game.guess(value));
+}
+
+function onTimeout() {
+  if (game.status !== "playing") return;
+  const value = input.value.trim();
+  if (parse(value).key) {
+    submitGuess(value);
+    return;
+  }
+  input.value = "";
+  applyResult(game.timeout());
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const value = input.value.trim();
+  // Enter / submit with nothing typed does nothing — empty only counts on timeout.
+  if (!parse(value).key) return;
+  submitGuess(value);
 });
+
+startTimer();
+input.focus();

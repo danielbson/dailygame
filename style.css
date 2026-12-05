@@ -7,19 +7,37 @@
   --accent-box: #1a1418;
   --accent-ink: #ffffff;
   --radius: 4px;
-  --page-pad-x: clamp(14px, 3vw, 32px);
-  --page-pad-y: clamp(6px, 1.2vh, 12px);
   --content-max: 760px;
-  --control: 52px;
-  --ui-font: clamp(16px, 2vw, 20px);
-  --ui-pad-y: 14px;
-  --ui-pad-x: 16px;
+  /*
+   * Monitor design frame (~820px tall content). Below that height, chrome
+   * (type, controls, gaps, hearts) shrinks together so the plate keeps the
+   * same share of the screen. Height-led so narrow phones don't crush type.
+   */
+  --design-h: 820px;
+  --ui-scale: min(1, 100dvh / var(--design-h));
+  --page-pad-x: clamp(calc(14px * var(--ui-scale)), 3vw, 32px);
+  --page-pad-y: clamp(calc(6px * var(--ui-scale)), 1.2vh, 12px);
+  --control: calc(52px * var(--ui-scale));
+  --ui-font: calc(18px * var(--ui-scale));
+  --ui-pad-y: calc(14px * var(--ui-scale));
+  --ui-pad-x: calc(16px * var(--ui-scale));
+  --title-font: calc(26px * var(--ui-scale));
+  --day-font: calc(16px * var(--ui-scale));
+  --submit-icon: calc(22px * var(--ui-scale));
+  --heart-size: calc(56px * var(--ui-scale));
+  --hearts-row: calc(64px * var(--ui-scale));
+  --hearts-gap: calc(12px * var(--ui-scale));
+  --answer-gap: calc(8px * var(--ui-scale));
+  --row-gap: calc(10px * var(--ui-scale));
+  --pct-w: calc(58px * var(--ui-scale));
   /* Shared rhythm: title↔question, hearts↔answers */
-  --section-gap: 14px;
+  --section-gap: calc(14px * var(--ui-scale));
   /* Extra lift between answer grid and the guess field */
-  --guess-gap: 28px;
+  --guess-gap: calc(28px * var(--ui-scale));
   /* Optical vertical nudge for Courier Prime metrics (extra descent in em-box) */
   --text-nudge: 0.28em;
+  /* Keep the plate dominant when chrome is dense on short screens. */
+  --plate-min: calc(34dvh * var(--ui-scale));
 }
 
 *,
@@ -68,7 +86,7 @@ body {
   grid-template-columns: 1fr;
   align-items: start;
   /* Equal side gutters so the title stays screen-centered between icons. */
-  padding: 0 calc(var(--control) + 12px) var(--section-gap);
+  padding: 0 calc(var(--control) + var(--row-gap)) var(--section-gap);
   background: var(--bg);
   flex-shrink: 0;
 }
@@ -110,6 +128,16 @@ body {
   display: block;
 }
 
+.icon-btn--help svg {
+  width: calc(28px * var(--ui-scale));
+  height: calc(28px * var(--ui-scale));
+}
+
+.icon-btn--menu svg {
+  width: calc(22px * var(--ui-scale));
+  height: calc(22px * var(--ui-scale));
+}
+
 .icon-btn:active {
   transform: translateY(1px);
 }
@@ -122,15 +150,15 @@ body {
 
 .game-title {
   margin: 0;
-  font-size: clamp(22px, 2.8vw, 30px);
+  font-size: var(--title-font);
   font-weight: 700;
   letter-spacing: 0.02em;
   line-height: 1.15;
 }
 
 .day-label {
-  margin: 4px 0 0;
-  font-size: clamp(15px, 1.8vw, 18px);
+  margin: calc(4px * var(--ui-scale)) 0 0;
+  font-size: var(--day-font);
   font-weight: 400;
   letter-spacing: 0.01em;
 }
@@ -191,7 +219,7 @@ body {
   position: relative;
   z-index: 1;
   flex: 1 1 0;
-  min-height: 0;
+  min-height: var(--plate-min);
   width: 100%;
   display: grid;
   place-items: center;
@@ -212,18 +240,18 @@ body {
   position: relative;
   z-index: 1;
   display: flex;
-  gap: 12px;
+  gap: var(--hearts-gap);
   margin: 0 0 var(--section-gap);
   flex-shrink: 0;
-  height: 64px;
+  height: var(--hearts-row);
   align-items: center;
   justify-content: center;
   overflow: visible;
 }
 
 .life-slot {
-  width: 56px;
-  height: 56px;
+  width: var(--heart-size);
+  height: var(--heart-size);
   display: grid;
   place-items: center;
   overflow: visible;
@@ -242,7 +270,7 @@ body {
 .answers {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--answer-gap);
   padding: 0 0 var(--guess-gap);
   flex-shrink: 0;
 }
@@ -250,7 +278,7 @@ body {
 .answer-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: var(--row-gap);
 }
 
 .answer-row--solo {
@@ -259,11 +287,10 @@ body {
 }
 
 .answer-row--solo .answer {
-  width: calc((100% - 10px) / 2);
+  width: calc((100% - var(--row-gap)) / 2);
 }
 
 .answer {
-  --pct-w: 58px;
   display: flex;
   align-items: stretch;
   justify-content: space-between;
@@ -342,11 +369,11 @@ body {
 /* —— Feedback toast (over the top of the plate) —— */
 .toast {
   position: absolute;
-  top: 6px;
+  top: calc(6px * var(--ui-scale));
   left: 50%;
   z-index: 3;
   margin: 0;
-  padding: calc(6px + var(--text-nudge) * 0.6) 12px 6px;
+  padding: calc(6px * var(--ui-scale) + var(--text-nudge) * 0.6) calc(12px * var(--ui-scale)) calc(6px * var(--ui-scale));
   max-width: calc(100% - 2 * var(--page-pad-x));
   background: var(--accent-box);
   color: var(--accent-ink);
@@ -385,14 +412,14 @@ body {
 .guess {
   display: grid;
   grid-template-columns: var(--control) 1fr var(--control);
-  gap: 10px;
+  gap: var(--row-gap);
   padding: 0;
   flex-shrink: 0;
   align-items: stretch;
   min-height: var(--control);
 }
 
-.char-count {
+.guess-timer {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -403,6 +430,7 @@ body {
   line-height: 1;
   border-radius: var(--radius);
   padding-top: var(--text-nudge);
+  font-variant-numeric: tabular-nums;
 }
 
 .guess-input {
@@ -469,30 +497,8 @@ body {
 
 .submit-btn svg {
   display: block;
-  width: 22px;
-  height: 22px;
-  /* Arrow glyph sits high in the viewBox — nudge down for optical center */
-  transform: translateY(5px);
-}
-
-@media (max-height: 700px) {
-  :root {
-    --section-gap: 10px;
-    --guess-gap: 20px;
-  }
-
-  .answers {
-    gap: 6px;
-  }
-
-  .lives {
-    height: 48px;
-  }
-
-  .life-slot {
-    width: 44px;
-    height: 44px;
-  }
+  width: var(--submit-icon);
+  height: var(--submit-icon);
 }
 
 @media (prefers-reduced-motion: reduce) {
