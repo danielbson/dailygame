@@ -369,7 +369,8 @@ body {
 /* —— Feedback toast (over the top of the plate) —— */
 .toast {
   position: absolute;
-  top: calc(6px * var(--ui-scale));
+  /* Sit lower in the visual so it clears the question above. */
+  top: calc(28px * var(--ui-scale));
   left: 50%;
   z-index: 3;
   margin: 0;

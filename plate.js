@@ -116,10 +116,10 @@ function createCroissant() {
     croissant.add(ball);
   }
 
-  // Off-center so the plate can collect more answer items over time.
-  croissant.position.set(-0.38, 0.1, 0.18);
-  croissant.rotation.set(0.15, -0.45, 0.08);
-  croissant.scale.setScalar(1.12);
+  // Front-left rim of the plate.
+  croissant.position.set(-0.5, 0.1, 0.42);
+  croissant.rotation.set(0.15, -0.55, 0.08);
+  croissant.scale.setScalar(1.18);
   return croissant;
 }
 
@@ -212,10 +212,10 @@ function createBagel() {
   under.position.y = 0.046;
   bagel.add(under);
 
-  // Opposite side of the plate from the croissant.
-  bagel.position.set(0.4, 0.1, -0.2);
-  bagel.rotation.set(0.08, 0.35, -0.1);
-  bagel.scale.setScalar(1.62);
+  // Back-right rim of the plate.
+  bagel.position.set(0.5, 0.1, -0.42);
+  bagel.rotation.set(0.08, 0.45, -0.1);
+  bagel.scale.setScalar(1.75);
   return bagel;
 }
 
@@ -288,6 +288,175 @@ function createCoffee() {
   return coffee;
 }
 
+/**
+ * Bacon-egg-and-cheese on a buttermilk biscuit — fillings nested in the gap.
+ */
+function createBec() {
+  const bec = new THREE.Group();
+
+  const dough = new THREE.MeshLambertMaterial({ color: 0xf0d090, flatShading: true });
+  const toast = new THREE.MeshLambertMaterial({ color: 0xdca050, flatShading: true });
+  const crumb = new THREE.MeshLambertMaterial({ color: 0xf7e2b8, flatShading: true });
+  const cheese = new THREE.MeshLambertMaterial({
+    color: 0xffd24a,
+    flatShading: true,
+    emissive: 0xc09010,
+    emissiveIntensity: 0.15,
+  });
+  const eggWhite = new THREE.MeshLambertMaterial({ color: 0xfff8ee, flatShading: true });
+  const eggYolk = new THREE.MeshLambertMaterial({
+    color: 0xf0b429,
+    flatShading: true,
+    emissive: 0xc07810,
+    emissiveIntensity: 0.2,
+  });
+  const bacon = new THREE.MeshLambertMaterial({ color: 0xc44528, flatShading: true });
+  const baconFat = new THREE.MeshLambertMaterial({ color: 0xf0c4a8, flatShading: true });
+
+  const addBiscuitHalf = (y, isTop) => {
+    // Round body — flatter so the sandwich gap stays open
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.155, 12, 9), isTop ? toast : dough);
+    body.scale.set(1.22, 0.34, 1.22);
+    body.position.y = y;
+    bec.add(body);
+
+    // Scalloped biscuit rim
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const nub = new THREE.Mesh(
+        new THREE.SphereGeometry(0.052, 7, 5),
+        i % 2 ? toast : dough
+      );
+      nub.position.set(
+        Math.cos(a) * 0.135,
+        y + (isTop ? 0.008 : -0.008),
+        Math.sin(a) * 0.135
+      );
+      nub.scale.set(1.15, 0.35, 1.15);
+      bec.add(nub);
+    }
+
+    // Cut-face crumb so the half reads as biscuit, not a closed cookie
+    const face = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.022, 14), crumb);
+    face.position.y = isTop ? y - 0.04 : y + 0.04;
+    bec.add(face);
+  };
+
+  // Open gap between halves so the stacked fillings stay visible
+  addBiscuitHalf(0.02, false);
+  addBiscuitHalf(0.2, true);
+
+  // Cheese — sits in the gap, slight rim peek only
+  const slice = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.016, 0.24), cheese);
+  slice.position.set(0.02, 0.095, 0.02);
+  slice.rotation.set(0.04, 0.12, 0.05);
+  bec.add(slice);
+
+  // Folded egg — thick layer nested under the cheese, barely at the rim
+  const folded = new THREE.Mesh(new THREE.SphereGeometry(0.1, 9, 7), eggWhite);
+  folded.position.set(-0.02, 0.11, 0.0);
+  folded.scale.set(1.45, 0.38, 1.3);
+  bec.add(folded);
+  const yolkBit = new THREE.Mesh(new THREE.SphereGeometry(0.04, 7, 6), eggYolk);
+  yolkBit.position.set(0.02, 0.125, 0.02);
+  yolkBit.scale.set(1.25, 0.42, 1.1);
+  bec.add(yolkBit);
+
+  // Bacon — thicker wavy strips so the red reads clearly in the gap
+  for (let s = 0; s < 3; s++) {
+    const zBase = -0.045 + s * 0.045;
+    for (let i = 0; i < 5; i++) {
+      const t = i / 4;
+      const strip = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 0.022, 0.055),
+        i % 2 ? baconFat : bacon
+      );
+      strip.position.set(
+        (t - 0.5) * 0.26,
+        0.118 + Math.sin(t * Math.PI + s * 0.4) * 0.014,
+        zBase
+      );
+      strip.rotation.z = Math.sin(t * Math.PI * 2) * 0.28;
+      strip.rotation.y = 0.1 - s * 0.08;
+      bec.add(strip);
+    }
+  }
+
+  // Front-right rim — scale matched to bagel / croissant presence.
+  bec.position.set(0.48, 0.08, 0.44);
+  bec.rotation.set(0.12, -0.4, 0.05);
+  bec.scale.setScalar(1.75);
+  return bec;
+}
+
+/**
+ * Sunny-side-up eggs — chunky white + yolk, same flat-shaded language.
+ */
+function createEggs() {
+  const eggs = new THREE.Group();
+
+  const whiteMat = new THREE.MeshLambertMaterial({ color: 0xfff8ee, flatShading: true });
+  const whiteEdge = new THREE.MeshLambertMaterial({ color: 0xf0e6d6, flatShading: true });
+  const yolkMat = new THREE.MeshLambertMaterial({
+    color: 0xf0a820,
+    flatShading: true,
+    emissive: 0xc07810,
+    emissiveIntensity: 0.2,
+  });
+  const yolkDeep = new THREE.MeshLambertMaterial({ color: 0xd88818, flatShading: true });
+
+  const addFriedEgg = (ox, oz, scale, rotY) => {
+    const egg = new THREE.Group();
+
+    // Irregular white from overlapping flattened spheres
+    const blobs = [
+      [0, 0, 0.11, 1.3, 0.28, 1.15],
+      [0.07, 0.03, 0.08, 1.1, 0.25, 1.0],
+      [-0.06, -0.04, 0.075, 1.05, 0.22, 1.15],
+      [0.02, -0.07, 0.06, 1.2, 0.2, 0.95],
+      [-0.05, 0.05, 0.055, 1.0, 0.2, 1.1],
+    ];
+    for (const [x, z, r, sx, sy, sz] of blobs) {
+      const blob = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), whiteMat);
+      blob.position.set(x, 0.02, z);
+      blob.scale.set(sx, sy, sz);
+      egg.add(blob);
+    }
+
+    // Slightly thicker rim patches so the white reads from the side
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.018, 6, 12), whiteEdge);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.015;
+    rim.scale.set(1.15, 1.0, 1.05);
+    egg.add(rim);
+
+    // Yolk dome
+    const yolk = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), yolkMat);
+    yolk.position.set(0.01, 0.045, 0);
+    yolk.scale.set(1.15, 0.7, 1.1);
+    egg.add(yolk);
+    const yolkCore = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 5), yolkDeep);
+    yolkCore.position.set(0.015, 0.055, 0.005);
+    yolkCore.scale.set(1.0, 0.55, 1.0);
+    egg.add(yolkCore);
+
+    egg.position.set(ox, 0, oz);
+    egg.rotation.y = rotY;
+    egg.scale.setScalar(scale);
+    eggs.add(egg);
+  };
+
+  // Outer egg on the rim; companion egg nearby and a bit smaller.
+  addFriedEgg(-0.1, -0.1, 1.3, 0.35);
+  addFriedEgg(0.06, 0.02, 1.12, -0.45);
+
+  // Back-left of the plate — inner egg fills the middle.
+  eggs.position.set(-0.42, 0.09, -0.36);
+  eggs.rotation.set(0.1, 0.35, -0.05);
+  eggs.scale.setScalar(1.95);
+  return eggs;
+}
+
 function createGroundShadow() {
   const canvas = document.createElement("canvas");
   canvas.width = 128;
@@ -334,6 +503,9 @@ export function mountPlate(container) {
   });
   renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(1);
+  // Two-pass draw: coffee first, then plate/food with a depth clear so cup
+  // never paints over plate items when they overlap on screen.
+  renderer.autoClear = false;
   renderer.domElement.className = "plate-canvas";
   renderer.domElement.setAttribute("aria-hidden", "true");
   container.appendChild(renderer.domElement);
@@ -351,12 +523,16 @@ export function mountPlate(container) {
   const plate = createPlateMesh();
   const croissant = createCroissant();
   const bagel = createBagel();
+  const bec = createBec();
+  const eggs = createEggs();
   const coffee = createCoffee();
 
   const spin = new THREE.Group();
   spin.add(plate);
   spin.add(croissant);
   spin.add(bagel);
+  spin.add(bec);
+  spin.add(eggs);
 
   const pivot = new THREE.Group();
   // Slight tip toward camera so the rim reads in depth.
@@ -372,14 +548,15 @@ export function mountPlate(container) {
   coffeeSpin.add(coffee);
   coffeeSpin.position.set(0.55, 0.12, -1.05);
   coffeeSpin.rotation.x = baseTiltX * 0.4;
-  coffeeSpin.scale.setScalar(1.35);
+  coffeeSpin.scale.setScalar(1.5);
   scene.add(coffeeSpin);
 
-  scene.add(createGroundShadow());
+  const shadow = createGroundShadow();
+  scene.add(shadow);
 
   // Food stays hidden until its answer is found, so the plate doesn't give
   // answers away. Names match `model` in puzzles.js.
-  const items = { croissant, bagel, coffee: coffeeSpin };
+  const items = { croissant, bagel, bec, eggs, coffee: coffeeSpin };
   for (const item of Object.values(items)) item.visible = false;
   const popping = new Map(); // item → { start frame, full-size scale }
   const POP = 24;
@@ -482,7 +659,24 @@ export function mountPlate(container) {
       item.scale.setScalar(pop.scale * Math.max(0.001, s));
       if (t === 1) popping.delete(item);
     }
+
+    const coffeeOn = coffeeSpin.visible;
+    renderer.clear();
+
+    // Pass 1 — coffee only (sits behind the plate composition).
+    pivot.visible = false;
+    shadow.visible = false;
+    coffeeSpin.visible = coffeeOn;
     renderer.render(scene, camera);
+
+    // Pass 2 — plate + foods; fresh depth buffer so they always win overlaps.
+    renderer.clearDepth();
+    coffeeSpin.visible = false;
+    pivot.visible = true;
+    shadow.visible = true;
+    renderer.render(scene, camera);
+
+    coffeeSpin.visible = coffeeOn;
     raf = requestAnimationFrame(tick);
   };
 
