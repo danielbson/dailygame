@@ -1,6 +1,7 @@
 // Game rules and answer matching. No DOM here, so it can be tested in Node.
 
 export const MAX_HEARTS = 3;
+export const GUESS_SECONDS = 25;
 
 // Filler words that shouldn't decide whether a guess matches.
 const STOPWORDS = new Set([
@@ -136,7 +137,7 @@ export function createGame(puzzle, maxHearts = MAX_HEARTS) {
    * duplicate — matches an answer already on the board (`index`), no penalty
    * repeat    — same wrong guess as before (typos included), no penalty
    * wrong     — not on the board, costs a heart
-   * empty     — nothing meaningful typed
+   * empty     — nothing meaningful typed (UI should not submit these)
    * over      — game already finished
    */
   const guess = (text) => {
@@ -162,9 +163,17 @@ export function createGame(puzzle, maxHearts = MAX_HEARTS) {
     return { kind: "wrong", status: status() };
   };
 
+  /** Timer hit 0 with no answer typed — costs a heart. */
+  const timeout = () => {
+    if (status() !== "playing") return { kind: "over", status: status() };
+    hearts -= 1;
+    return { kind: "timeout", status: status() };
+  };
+
   return {
     answers: puzzle.answers,
     guess,
+    timeout,
     isFound: (i) => found.has(i),
     get hearts() {
       return hearts;

@@ -33,11 +33,13 @@ export const PUZZLES = [
       {
         label: "Bacon, egg & cheese",
         pct: 9,
+        model: "bec",
         aliases: ["egg sandwich", "breakfast sandwich", "bodega sandwich"],
       },
       {
         label: "Eggs",
         pct: 5,
+        model: "eggs",
         aliases: ["scrambled eggs", "fried eggs", "omelet", "omelette", "egg"],
       },
     ],
