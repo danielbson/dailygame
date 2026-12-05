@@ -27,43 +27,36 @@
       <header class="header">
         <div class="title-block">
           <h1 class="game-title">GAME NAME</h1>
-          <p class="day-label">Day 182</p>
+          <p class="day-label" id="day-label">Day 1</p>
         </div>
       </header>
 
       <section class="question" aria-label="Question">
-        <p>Name the most eaten breakfast items (food and drinks) by New Yorkers.</p>
+        <p id="question-text">Name the most eaten breakfast items (food and drinks) by New Yorkers.</p>
       </section>
 
       <section class="visual" aria-label="Game visual">
+        <p class="toast" id="toast" role="status" aria-live="polite"></p>
         <div class="plate-stage" id="plate-stage"></div>
-        <div class="lives" id="lives" aria-label="2 of 3 lives remaining">
+        <div class="lives" id="lives" aria-label="3 of 3 lives remaining">
           <div class="life-slot" data-filled="true"></div>
           <div class="life-slot" data-filled="true"></div>
-          <div class="life-slot" data-filled="false"></div>
+          <div class="life-slot" data-filled="true"></div>
         </div>
       </section>
 
       <section class="answers" aria-label="Answers">
+        <!-- Ranked #1 on top, then #2–#3, then #4–#5. main.js fills these in. -->
         <div class="answer-row answer-row--solo">
-          <button class="answer" type="button">
-            <span class="answer-label">Bagels and cream cheese</span>
-            <span class="answer-pct">44%</span>
-          </button>
+          <div class="answer answer--blank" data-rank="1"></div>
         </div>
         <div class="answer-row">
-          <button class="answer" type="button">
-            <span class="answer-label">Pastries</span>
-            <span class="answer-pct">20%</span>
-          </button>
-          <button class="answer" type="button">
-            <span class="answer-label">Coffee</span>
-            <span class="answer-pct">14%</span>
-          </button>
+          <div class="answer answer--blank" data-rank="2"></div>
+          <div class="answer answer--blank" data-rank="3"></div>
         </div>
         <div class="answer-row">
-          <button class="answer answer--blank" type="button" aria-label="Hidden answer"></button>
-          <button class="answer answer--blank" type="button" aria-label="Hidden answer"></button>
+          <div class="answer answer--blank" data-rank="4"></div>
+          <div class="answer answer--blank" data-rank="5"></div>
         </div>
       </section>
 

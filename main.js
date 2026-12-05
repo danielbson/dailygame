@@ -1,14 +1,82 @@
 import { mountPlate } from "./plate.js";
 import { mountLives } from "./hearts.js";
+import { createGame } from "./game.js";
+import { puzzleForToday } from "./puzzles.js";
 
 const form = document.getElementById("guess-form");
 const input = document.getElementById("guess-input");
+const submit = form.querySelector(".submit-btn");
 const charCount = document.querySelector(".char-count");
-const plateStage = document.getElementById("plate-stage");
-const lives = document.getElementById("lives");
+const toast = document.getElementById("toast");
+const slots = [...document.querySelectorAll(".answer[data-rank]")];
 
-mountPlate(plateStage);
-mountLives(lives);
+const { day, puzzle } = puzzleForToday(new Date(), location.search);
+const game = createGame(puzzle);
+
+document.getElementById("day-label").textContent = `Day ${day}`;
+document.getElementById("question-text").textContent = puzzle.question;
+
+const plate = mountPlate(document.getElementById("plate-stage"));
+const lives = mountLives(document.getElementById("lives"));
+lives.setRemaining(game.hearts);
+
+const el = (tag, className, text) => {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  return node;
+};
+
+slots.forEach((slot, i) => {
+  slot.replaceChildren(el("span", "sr-only", `Answer ${i + 1}, hidden`));
+});
+
+function revealAnswer(index, { missed = false, delay = 0 } = {}) {
+  const answer = game.answers[index];
+  const slot = slots[index];
+  slot.classList.remove("answer--blank");
+  slot.classList.add("answer--reveal");
+  slot.classList.toggle("answer--missed", missed);
+  slot.style.animationDelay = `${delay}ms`;
+  slot.replaceChildren(
+    el("span", "sr-only", `#${index + 1}${missed ? ", missed" : ""}:`),
+    el("span", "answer-label", answer.label),
+    el("span", "answer-pct", `${answer.pct}%`)
+  );
+  if (answer.model) plate.reveal(answer.model);
+}
+
+let toastTimer = 0;
+function say(message, { stay = false } = {}) {
+  clearTimeout(toastTimer);
+  toast.textContent = message;
+  toast.classList.add("toast--show");
+  if (!stay) toastTimer = setTimeout(() => toast.classList.remove("toast--show"), 1800);
+}
+
+function shake() {
+  form.classList.remove("guess--shake");
+  void form.offsetWidth; // restart the animation if it's already running
+  form.classList.add("guess--shake");
+}
+
+function endGame(status) {
+  input.disabled = true;
+  submit.disabled = true;
+  input.placeholder = "Come back tomorrow";
+  if (status === "won") {
+    say("You found all 5!", { stay: true });
+    return;
+  }
+  // Show what they missed, one after another.
+  let delay = 300;
+  game.answers.forEach((_, i) => {
+    if (game.isFound(i)) return;
+    revealAnswer(i, { missed: true, delay });
+    delay += 200;
+  });
+  say("Out of hearts", { stay: true });
+}
 
 input.addEventListener("input", () => {
   const remaining = input.maxLength - input.value.length;
@@ -21,5 +89,28 @@ form.addEventListener("submit", (event) => {
   if (!value) return;
   input.value = "";
   charCount.textContent = String(input.maxLength);
-  input.focus();
+
+  const result = game.guess(value);
+  switch (result.kind) {
+    case "correct":
+      revealAnswer(result.index);
+      say(`#${result.index + 1}: ${game.answers[result.index].label}`);
+      break;
+    case "duplicate":
+      say(`Already found: ${game.answers[result.index].label}`);
+      break;
+    case "repeat":
+      say("You already tried that");
+      break;
+    case "wrong": {
+      lives.setRemaining(game.hearts);
+      shake();
+      const left = game.hearts === 1 ? "1 heart left" : `${game.hearts} hearts left`;
+      say(`Not on the board · ${left}`);
+      break;
+    }
+  }
+
+  if (result.status !== "playing") endGame(result.status);
+  else input.focus();
 });

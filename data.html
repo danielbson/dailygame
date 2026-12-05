@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Answer Data · Daily Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/pages.css">
+</head>
+<body>
+  <main class="page">
+    <header class="page-header">
+      <a class="icon-btn" href="/" aria-label="Back to the game">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path d="M19 12 H5 M11 6 L5 12 L11 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+        </svg>
+      </a>
+      <div class="title-block">
+        <h1>ANSWER DATA</h1>
+        <p>Research + survey behind each question</p>
+      </div>
+    </header>
+
+    <form class="block" id="token-form" hidden>
+      <h2 class="block-title">Admin token</h2>
+      <p class="hint">This server has ADMIN_TOKEN set. Paste it to continue. It stays in this browser.</p>
+      <div class="row">
+        <input class="text-input" id="token" type="password" autocomplete="off" aria-label="Admin token">
+        <button class="secondary-btn" type="submit">UNLOCK</button>
+      </div>
+    </form>
+
+    <div class="toolbar">
+      <span class="stat" id="summary">Loading…</span>
+      <a class="secondary-btn" href="/survey.html">OPEN SURVEY</a>
+    </div>
+
+    <form class="block" id="new-question">
+      <h2 class="block-title">New question</h2>
+      <div class="field">
+        <label class="field-label" for="nq-prompt">Question players see</label>
+        <textarea class="text-input" id="nq-prompt" required minlength="10" maxlength="200"
+          placeholder="Name the most popular pizza toppings in Chicago."></textarea>
+      </div>
+      <div class="field">
+        <label class="field-label" for="nq-notes">Notes for the research agent (optional)</label>
+        <input class="text-input" id="nq-notes" maxlength="500" placeholder="Population, what counts as an answer...">
+      </div>
+      <div class="row field">
+        <div>
+          <label class="field-label" for="nq-field">Backed by survey answer</label>
+          <select class="text-input" id="nq-field"></select>
+        </div>
+        <div>
+          <label class="field-label" for="nq-city">Only respondents in city</label>
+          <input class="text-input" id="nq-city" maxlength="40" placeholder="Any city">
+        </div>
+      </div>
+      <p class="form-error" id="nq-error" role="alert"></p>
+      <button class="primary-btn" type="submit">ADD + RESEARCH</button>
+    </form>
+
+    <section id="questions" aria-live="polite"></section>
+  </main>
+  <script type="module" src="/data.js"></script>
+</body>
+</html>

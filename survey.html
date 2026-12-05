@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Quick Survey · Daily Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/pages.css">
+</head>
+<body>
+  <main class="page">
+    <header class="page-header">
+      <a class="icon-btn" href="/" aria-label="Back to the game">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path d="M19 12 H5 M11 6 L5 12 L11 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>
+        </svg>
+      </a>
+      <div class="title-block">
+        <h1>QUICK SURVEY</h1>
+        <p>About a minute · anonymous</p>
+      </div>
+    </header>
+
+    <form id="survey-form" novalidate>
+      <p class="lede">Your answers become tomorrow's puzzles.</p>
+      <p class="lede muted" id="retake-note" hidden>You've taken this before. Submitting again replaces your old answers.</p>
+
+      <fieldset class="block">
+        <legend>About you</legend>
+        <div class="field">
+          <span class="field-label" id="gender-label">Gender</span>
+          <div class="chips" id="gender" role="radiogroup" aria-labelledby="gender-label"></div>
+          <p class="field-error" id="gender-error"></p>
+        </div>
+        <div class="field">
+          <span class="field-label" id="age-label">Age</span>
+          <div class="chips" id="age_range" role="radiogroup" aria-labelledby="age-label"></div>
+          <p class="field-error" id="age_range-error"></p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="city">City</label>
+          <input class="text-input" id="city" name="city" list="city-list" autocomplete="address-level2" placeholder="New York, Chicago...">
+          <datalist id="city-list"></datalist>
+          <p class="field-error" id="city-error"></p>
+        </div>
+      </fieldset>
+
+      <fieldset class="block">
+        <legend>Your picks</legend>
+        <p class="hint" id="picks-hint"></p>
+        <div id="questions"></div>
+        <p class="field-error" id="answers-error"></p>
+      </fieldset>
+
+      <!-- Honeypot: hidden from people, often filled in by bots. -->
+      <div class="visually-hidden" aria-hidden="true">
+        <label>Website <input name="website" id="website" tabindex="-1" autocomplete="off"></label>
+      </div>
+
+      <p class="form-error" id="form-error" role="alert"></p>
+      <button class="primary-btn" type="submit" id="submit-btn">SUBMIT</button>
+    </form>
+
+    <section class="thanks" id="thanks" hidden tabindex="-1">
+      <h2>SURVEY SAYS... THANKS!</h2>
+      <p>Your answers are in. Watch for them on the board.</p>
+      <a class="primary-btn" href="/">BACK TO THE GAME</a>
+    </section>
+  </main>
+  <script type="module" src="/survey.js"></script>
+</body>
+</html>
