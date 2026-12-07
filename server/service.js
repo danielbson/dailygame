@@ -25,7 +25,7 @@ export function createService({ repo, research, minResponses = 50, log = console
         const current = repo.getQuestion(question.id);
         if (current && !current.survey_field && result.survey_mapping?.field) {
           const f = current.filters;
-          const humanSetFilters = Boolean(f.city || f.genders.length || f.age_ranges.length);
+          const humanSetFilters = Boolean(f.city || f.age_ranges.length || f.regions.length || f.life_stages.length);
           repo.setSurveyMapping(question.id, result.survey_mapping.field, humanSetFilters ? f : result.survey_mapping.filters);
         }
         log.info?.(`[research] ${question.id}: done (${usage?.web_search_requests ?? 0} searches)`);

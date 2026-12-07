@@ -86,12 +86,18 @@ function isClose(guess, target) {
   return editDistance(guess, target) <= allowance;
 }
 
+/** Exact or near-exact (typo) match; no partial credit for containing it. */
+function isSameTerm(guess, form) {
+  return isClose(guess.key, form.key) || isClose(guess.rawKey, form.rawKey);
+}
+
 /** How well a parsed guess fits one form of an answer. 0 = no match. */
 function matchScore(guess, form) {
   if (!form.key) return 0;
   if (guess.key === form.key) return 3000;
-  if (isClose(guess.key, form.key) || isClose(guess.rawKey, form.rawKey)) return 2000;
+  if (isSameTerm(guess, form)) return 2000;
   // The guess says the answer plus more ("bagel w/ cream cheese" ⊇ "bagel").
+  // Being more specific than needed is still right, so it gets full credit.
   // Longer contained forms win, so "bacon egg and cheese on a bagel" is the BEC.
   const contained = form.tokens.every((t, i) =>
     guess.tokens.some((g, j) => isClose(g, t) || isClose(guess.raw[j], form.raw[i]))
@@ -104,6 +110,8 @@ export function createGame(puzzle, maxHearts = MAX_HEARTS) {
     ...answer,
     forms: [answer.label, ...(answer.aliases ?? [])].map(parse),
   }));
+  // Categories above an answer ("carbs" for bagels), from every answer.
+  const broadForms = puzzle.answers.flatMap((answer) => answer.broader ?? []).map(parse).filter((f) => f.key);
   const found = new Set();
   const misses = [];
   let hearts = maxHearts;
@@ -135,6 +143,8 @@ export function createGame(puzzle, maxHearts = MAX_HEARTS) {
    * Resolve one guess. `kind` is one of:
    * correct   — revealed a new answer (`index`)
    * duplicate — matches an answer already on the board (`index`), no penalty
+   * broad     — a category above an answer ("carbs" for bagels), no penalty;
+   *             the player should try again with something more specific
    * repeat    — same wrong guess as before (typos included), no penalty
    * wrong     — not on the board, costs a heart
    * empty     — nothing meaningful typed (UI should not submit these)
@@ -153,6 +163,10 @@ export function createGame(puzzle, maxHearts = MAX_HEARTS) {
 
     const already = bestMatch(parsed, (i) => found.has(i));
     if (already >= 0) return { kind: "duplicate", index: already, status: status() };
+
+    if (broadForms.some((form) => isSameTerm(parsed, form))) {
+      return { kind: "broad", status: status() };
+    }
 
     if (misses.some((miss) => isClose(parsed.key, miss))) {
       return { kind: "repeat", status: status() };

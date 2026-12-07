@@ -2,8 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { answerKey, normalizeCity, tokens } from "../server/normalize.js";
 import { aggregateAnswers, largestRemainderPercents } from "../server/aggregate.js";
-import { validateSurvey } from "../shared/survey-schema.js";
+import { DAILY_QUESTIONS, SURVEY_QUESTIONS, surveyQuestionForDay, validateSurvey } from "../shared/survey-schema.js";
 import { openDb } from "../server/db.js";
+import { DatabaseSync } from "node:sqlite";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 test("answer keys group spelling variants", () => {
   assert.equal(answerKey("Bagels w/ cream cheese"), answerKey("bagel and cream cheese"));
@@ -62,32 +66,90 @@ test("aggregation maps answers into research buckets and splits multi-item answe
 test("survey validation whitelists and trims fields", () => {
   const ok = validateSurvey({
     respondent_id: "abc12345-xyz",
-    gender: "Woman",
     age_range: "25-34",
     city: "  Brooklyn ",
+    region: "Midwest",
+    life_stages: ["Parent", "bogus", "Working"],
     answers: { breakfast: " Bagel ", food: "Pizza", drink: "Coffee", bogus: "x", hobby: "" },
     extra: "ignored",
   });
   assert.equal(ok.ok, true);
   assert.deepEqual(ok.value.answers, { breakfast: "Bagel", food: "Pizza", drink: "Coffee" });
   assert.equal(ok.value.city, "Brooklyn");
+  assert.deepEqual(ok.value.life_stages, ["Working", "Parent"]); // known ones, in a fixed order
+  assert.equal("extra" in ok.value, false);
 
-  const bad = validateSurvey({ gender: "x", answers: { food: "Pizza" } });
+  // Life stage is optional; everything else is required.
+  const bad = validateSurvey({ region: "Mars", answers: { bogus: "Pizza" } });
   assert.equal(bad.ok, false);
-  assert.deepEqual(Object.keys(bad.errors).sort(), ["age_range", "answers", "city", "gender", "respondent_id"]);
+  assert.deepEqual(Object.keys(bad.errors).sort(), ["age_range", "answers", "city", "region", "respondent_id"]);
 });
 
 test("db: retaking the survey updates instead of double counting; filters apply", () => {
   const repo = openDb(":memory:");
-  const base = { gender: "Man", age_range: "25-34", answers: { breakfast: "Bagel", food: "Pizza", drink: "Coffee" } };
+  const base = { age_range: "25-34", region: "Northeast", life_stages: ["Working"], answers: { breakfast: "Bagel", food: "Pizza", drink: "Coffee" } };
   assert.equal(repo.saveSurveyResponse({ ...base, respondent_id: "r1-aaaaaaa", city: "NYC" }).updated, false);
   assert.equal(repo.saveSurveyResponse({ ...base, respondent_id: "r1-aaaaaaa", city: "Brooklyn", answers: { breakfast: "Eggs", food: "Pizza", drink: "Tea" } }).updated, true);
-  repo.saveSurveyResponse({ ...base, respondent_id: "r2-aaaaaaa", city: "Chicago", gender: "Woman" });
+  repo.saveSurveyResponse({ ...base, respondent_id: "r2-aaaaaaa", city: "Chicago", region: "Midwest", life_stages: ["Working", "Parent"] });
+  repo.saveSurveyResponse({ ...base, respondent_id: "r3-aaaaaaa", city: "Austin", region: "Southwest", life_stages: [], answers: { breakfast: "Tacos" } });
 
   assert.deepEqual(repo.surveyValues("breakfast", { city: "new york city" }), ["Eggs"]);
-  assert.deepEqual(repo.surveyValues("breakfast", {}).sort(), ["Bagel", "Eggs"]);
-  assert.deepEqual(repo.surveyValues("breakfast", { genders: ["Woman"] }), ["Bagel"]);
+  assert.deepEqual(repo.surveyValues("breakfast", {}).sort(), ["Bagel", "Eggs", "Tacos"]);
+  assert.deepEqual(repo.surveyValues("breakfast", { regions: ["Midwest", "Southwest"] }).sort(), ["Bagel", "Tacos"]);
+  // A working parent counts as a parent.
+  assert.deepEqual(repo.surveyValues("breakfast", { life_stages: ["Parent"] }), ["Bagel"]);
+  assert.deepEqual(repo.surveyValues("breakfast", { life_stages: ["Working", "Retired"] }).sort(), ["Bagel", "Eggs"]);
   assert.deepEqual(repo.surveyValues("breakfast", { age_ranges: ["65+"] }), []);
+  assert.equal(repo.surveySummary().total, 3);
+  repo.close();
+});
+
+test("db: databases from before region and life stage get the new columns", () => {
+  const file = join(mkdtempSync(join(tmpdir(), "dailygame-")), "old.db");
+  const old = new DatabaseSync(file);
+  old.exec(`CREATE TABLE survey_responses (
+    id INTEGER PRIMARY KEY, respondent_id TEXT NOT NULL UNIQUE, gender TEXT NOT NULL, age_range TEXT NOT NULL,
+    city_raw TEXT NOT NULL, city TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`);
+  old.exec(`INSERT INTO survey_responses VALUES (1, 'old-aaaaaaaa', 'Woman', '25-34', 'NYC', 'New York', 't', 't')`);
+  old.close();
+
+  const repo = openDb(file);
+  repo.saveSurveyResponse({ respondent_id: "new-aaaaaaa", age_range: "18-24", city: "NYC", region: "West", life_stages: ["Student"], answers: { animal: "Owl" } });
+  assert.deepEqual(repo.surveyValues("animal", { regions: ["West"], life_stages: ["Student"] }), ["Owl"]);
   assert.equal(repo.surveySummary().total, 2);
+  repo.close();
+});
+
+test("daily survey: one question per day, cycling through the bank", () => {
+  assert.equal(DAILY_QUESTIONS.length, 30);
+  const ids = SURVEY_QUESTIONS.map((q) => q.id);
+  assert.equal(new Set(ids).size, ids.length, "survey ids are unique");
+  for (const q of SURVEY_QUESTIONS) {
+    assert.ok(q.prompt && q.placeholder, q.id);
+  }
+  assert.equal(surveyQuestionForDay(1), DAILY_QUESTIONS[0]);
+  assert.equal(surveyQuestionForDay(30), DAILY_QUESTIONS[29]);
+  assert.equal(surveyQuestionForDay(31), DAILY_QUESTIONS[0]);
+  assert.ok(!surveyQuestionForDay(5).retired);
+
+  const one = validateSurvey({
+    respondent_id: "abc12345-xyz",
+    age_range: "35-44",
+    city: "Austin",
+    region: "Southwest",
+    answers: { [surveyQuestionForDay(1).id]: "Oatmeal" },
+  });
+  assert.equal(one.ok, true);
+});
+
+test("db: a day's answer adds to earlier days' answers instead of replacing them", () => {
+  const repo = openDb(":memory:");
+  const who = { respondent_id: "r1-aaaaaaa", age_range: "18-24", city: "NYC", region: "Northeast" };
+  repo.saveSurveyResponse({ ...who, answers: { breakfast_dish: "Oatmeal" } });
+  repo.saveSurveyResponse({ ...who, answers: { game_food: "Hot dog" } });
+  repo.saveSurveyResponse({ ...who, answers: { game_food: "Nachos" } });
+  assert.deepEqual(repo.surveyValues("breakfast_dish", { city: "New York" }), ["Oatmeal"]);
+  assert.deepEqual(repo.surveyValues("game_food", {}), ["Nachos"]);
+  assert.equal(repo.surveySummary().total, 1);
   repo.close();
 });

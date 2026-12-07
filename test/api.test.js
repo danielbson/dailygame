@@ -18,7 +18,7 @@ const researchResult = {
   confidence: "medium",
   summary: "test",
   sources: [{ title: "Poll", url: "https://example.com", finding: "44%" }],
-  survey_mapping: { field: "breakfast", filters: { city: "New York", genders: [], age_ranges: [] } },
+  survey_mapping: { field: "breakfast", filters: { city: "New York", age_ranges: [], regions: [], life_stages: [] } },
 };
 
 async function startServer({ research, minResponses = 3, adminToken = "" } = {}) {
@@ -47,9 +47,9 @@ async function startServer({ research, minResponses = 3, adminToken = "" } = {})
 
 const survey = (i, breakfast, city = "NYC") => ({
   respondent_id: `respondent-${i}-xxxx`,
-  gender: "Prefer not to say",
   age_range: "25-34",
   city,
+  region: "Northeast",
   answers: { breakfast, food: "Pizza", drink: "Water" },
 });
 
@@ -123,7 +123,7 @@ test("failed research is reported and not retried automatically", async () => {
 test("survey endpoint validates, updates on retake, and drops honeypot spam", async () => {
   const s = await startServer();
   try {
-    let r = await s.api("POST", "/api/survey", { gender: "Man" });
+    let r = await s.api("POST", "/api/survey", { age_range: "25-34" });
     assert.equal(r.status, 400);
     assert.ok(r.body.details.city);
 

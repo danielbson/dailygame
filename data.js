@@ -87,7 +87,15 @@ function surveySection(q) {
     return el("p", { class: "muted" }, "Not linked to a survey answer yet (the research agent suggests one).");
   }
   const { n, needed, field, filters } = q.survey;
-  const scope = [filters.city, ...(filters.genders ?? []), ...(filters.age_ranges ?? [])].filter(Boolean).join(", ") || "everyone";
+  const scope =
+    [
+      filters.city,
+      ...(filters.age_ranges ?? []),
+      ...(filters.regions ?? []).map((r) => `grew up: ${r}`),
+      ...(filters.life_stages ?? []),
+    ]
+      .filter(Boolean)
+      .join(", ") || "everyone";
   const done = Math.min(100, Math.round((n / needed) * 100));
   return el(
     "div",

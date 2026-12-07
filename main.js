@@ -2,6 +2,7 @@ import { mountPlate } from "./plate.js";
 import { mountLives } from "./hearts.js";
 import { createGame, parse, GUESS_SECONDS } from "./game.js";
 import { puzzleForToday } from "./puzzles.js";
+import { mountDailySurvey } from "./daily-survey.js";
 
 const form = document.getElementById("guess-form");
 const input = document.getElementById("guess-input");
@@ -9,6 +10,7 @@ const submit = form.querySelector(".submit-btn");
 const timerEl = document.getElementById("guess-timer");
 const toast = document.getElementById("toast");
 const slots = [...document.querySelectorAll(".answer[data-rank]")];
+const gameEl = document.getElementById("game");
 
 const { day, puzzle } = puzzleForToday(new Date(), location.search);
 const game = createGame(puzzle);
@@ -19,6 +21,18 @@ document.getElementById("question-text").textContent = puzzle.question;
 const plate = mountPlate(document.getElementById("plate-stage"));
 const lives = mountLives(document.getElementById("lives"));
 lives.setRemaining(game.hearts);
+
+// Once the survey answer is saved, the guess box comes back, still closed.
+const survey = mountDailySurvey({
+  day,
+  say,
+  onDone() {
+    gameEl.classList.remove("game--survey");
+    form.hidden = false;
+    input.placeholder = "Come back tomorrow";
+    say("Thanks! Your answer is in", { stay: true });
+  },
+});
 
 const el = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -69,6 +83,13 @@ function endGame(status) {
   input.disabled = true;
   submit.disabled = true;
   input.placeholder = "Come back tomorrow";
+  // Ask today's one-question survey in place of the guess box, unless this
+  // player already answered it.
+  if (!survey.answered) {
+    form.hidden = true;
+    gameEl.classList.add("game--survey");
+    survey.show();
+  }
   if (status === "won") {
     say("You found all 5!", { stay: true });
     return;
@@ -122,6 +143,9 @@ function applyResult(result) {
     case "repeat":
       say("You already tried that");
       break;
+    case "broad":
+      say("Be more specific!");
+      break;
     case "wrong":
       lives.setRemaining(game.hearts);
       shake();
@@ -145,18 +169,22 @@ function applyResult(result) {
 
 function submitGuess(value) {
   input.value = "";
-  applyResult(game.guess(value));
+  const result = game.guess(value);
+  applyResult(result);
+  // Too broad: hand the guess back, selected, so they can refine or replace it.
+  if (result.kind === "broad") {
+    input.value = value;
+    input.select();
+  }
 }
 
 function onTimeout() {
   if (game.status !== "playing") return;
   const value = input.value.trim();
-  if (parse(value).key) {
-    submitGuess(value);
-    return;
-  }
   input.value = "";
-  applyResult(game.timeout());
+  const result = parse(value).key ? game.guess(value) : null;
+  // A guess that's still too broad when time runs out doesn't save the heart.
+  applyResult(result && result.kind !== "broad" ? result : game.timeout());
 }
 
 form.addEventListener("submit", (event) => {

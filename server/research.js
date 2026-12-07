@@ -6,7 +6,10 @@
 // the submission and hand problems back as a tool error so Claude can fix them.
 
 import Anthropic from "@anthropic-ai/sdk";
-import { AGE_RANGES, GENDERS, SURVEY_FIELDS, SURVEY_QUESTIONS } from "../shared/survey-schema.js";
+import { AGE_RANGES, DAILY_QUESTIONS, LIFE_STAGES, REGIONS } from "../shared/survey-schema.js";
+
+// Only questions still being asked: a retired one gets no new answers.
+const MAPPABLE_FIELDS = DAILY_QUESTIONS.map((q) => q.id);
 import { answerKey } from "./normalize.js";
 
 export const RESEARCH_MODEL = process.env.RESEARCH_MODEL || "claude-opus-5-5";
@@ -27,14 +30,15 @@ const SYSTEM_PROMPT = `You research answers for a daily "survey says" guessing g
 Your job is to find real data on how the population named in the question would answer, then call submit_answers once with the top five.
 
 How to work:
-- Look for polls, surveys, market research, sales or delivery-app data, and reporting on them. Prefer sources with a stated sample and date, the specific population in the question (its city, age group or gender) over national figures, and recent data over old.
+- Look for polls, surveys, market research, sales or delivery-app data, and reporting on them. Prefer sources with a stated sample and date, the specific population in the question (its city, age group, region or life stage) over national figures, and recent data over old.
 - Fetch and read a source when its search snippet doesn't give the numbers.
 - A percentage means: if you asked 100 people from this population and each gave one answer, how many would land in this bucket. Sources often report multi-select figures ("62% eat eggs weekly"). Convert them into one-answer shares so the five total 100 or less, and explain the conversion in the summary.
 - When nothing answers the question directly, combine what you found into an estimate and set method to "blended_sources" or "estimate". Never present an estimate as a poll result.
+- If the question gives an example ("e.g., grits"), it sets how specific answers are: make every bucket that specific, and never use the example itself as a bucket.
 - Buckets must be distinct and phrased the way a player would type them: "Coffee", not "Hot caffeinated beverages". Merge near-duplicates (bagel / bagel with cream cheese) into one bucket.
 - Labels are at most 24 characters. Aliases are 3 to 8 lowercase alternatives a player might type for the same bucket (singular/plural, slang, common brand names), each at most 22 characters.
 - Use about 8 searches at most, then submit even if the data is thin; say so in the summary and the confidence.
-- survey_mapping: our own player survey will back this question later. Pick the survey field whose answers fit the question best, and the city, gender and age filters the question implies (empty when it implies none). Use "none" if no field fits.`;
+- survey_mapping: our own player survey will back this question later. Pick the survey field whose answers fit the question best, and the filters the question implies (empty when it implies none): city players live in, age ranges, US region they grew up in, and life stages (a working parent counts as both). Use "none" if no field fits.`;
 
 const SUBMIT_TOOL = {
   name: "submit_answers",
@@ -91,12 +95,13 @@ const SUBMIT_TOOL = {
       survey_mapping: {
         type: "object",
         additionalProperties: false,
-        required: ["field", "city", "genders", "age_ranges"],
+        required: ["field", "city", "age_ranges", "regions", "life_stages"],
         properties: {
-          field: { type: "string", enum: [...SURVEY_FIELDS, "none"] },
+          field: { type: "string", enum: [...MAPPABLE_FIELDS, "none"] },
           city: { type: "string", description: "City the question is about, or empty string." },
-          genders: { type: "array", items: { type: "string", enum: GENDERS } },
           age_ranges: { type: "array", items: { type: "string", enum: AGE_RANGES } },
+          regions: { type: "array", items: { type: "string", enum: REGIONS }, description: "Region players grew up in." },
+          life_stages: { type: "array", items: { type: "string", enum: LIFE_STAGES } },
         },
       },
     },
@@ -110,7 +115,7 @@ const TOOLS = [
 ];
 
 function userPrompt(question) {
-  const fields = SURVEY_QUESTIONS.map((q) => `- ${q.id}: "${q.prompt}"`).join("\n");
+  const fields = DAILY_QUESTIONS.map((q) => `- ${q.id}: "${q.prompt}"`).join("\n");
   const notes = question.notes ? `\nNotes from the question author: ${question.notes}\n` : "";
   return `Question shown to players: "${question.prompt}"
 ${notes}
@@ -173,11 +178,12 @@ export function validateSubmission(input) {
       summary: String(input.summary ?? "").trim(),
       sources,
       survey_mapping: {
-        field: SURVEY_FIELDS.includes(mapping.field) ? mapping.field : null,
+        field: MAPPABLE_FIELDS.includes(mapping.field) ? mapping.field : null,
         filters: {
           city: typeof mapping.city === "string" ? mapping.city.trim() : "",
-          genders: Array.isArray(mapping.genders) ? mapping.genders : [],
           age_ranges: Array.isArray(mapping.age_ranges) ? mapping.age_ranges : [],
+          regions: Array.isArray(mapping.regions) ? mapping.regions : [],
+          life_stages: Array.isArray(mapping.life_stages) ? mapping.life_stages : [],
         },
       },
     },

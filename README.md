@@ -14,8 +14,7 @@ npm test
 
 | Page | What it is |
 |---|---|
-| `/` | The game |
-| `/survey.html` | The quick player survey |
+| `/` | The game, plus today's one-question survey once a game ends |
 | `/data.html` | Internal: questions, their answers, and the data behind them (admin) |
 
 ## Where answers come from
@@ -24,15 +23,19 @@ Each question goes through three stages:
 
 1. **No data.** A new question (added on `/data.html`, or listed in `data/questions.json`) has no answers.
 2. **Web research.** The research agent (`server/research.js`) runs automatically the first time a question has no data. Claude (`claude-opus-5-5`) searches for polls, surveys and market data, then submits a top five with percentages, accepted guesses (aliases) for each answer, its sources, and a confidence level. The server rejects submissions that break the game's rules (not exactly five answers, totals over 100%, duplicate buckets) and asks the agent to fix them. Each run costs a few web searches plus tokens. A question is only researched again when someone clicks **Research again**.
-3. **Survey.** Each question is linked to one survey answer (e.g. "What's your go-to breakfast?"), optionally filtered by city, gender or age. Once `SURVEY_MIN_RESPONSES` (default 50) matching players have answered, and their answers cover at least five distinct buckets, the survey numbers replace the research numbers. Research stays attached as context.
+3. **Survey.** Each question is linked to one survey answer (e.g. "What's your go-to breakfast?"), optionally filtered by city, age, region grown up in, or life stage. Once `SURVEY_MIN_RESPONSES` (default 50) matching players have answered, and their answers cover at least five distinct buckets, the survey numbers replace the research numbers. Research stays attached as context.
 
 Survey answers are free text. They are normalized ("Bagels w/ cream cheese" = "bagel and cream cheese") and sorted into the research agent's answer buckets via its aliases. Answers that don't match a bucket form their own. A player who names two things ("bagel and coffee") splits their vote, so percentages are shares of players and never total more than 100. City names are normalized too: "NYC", "Brooklyn" and "New York, NY" all count as New York.
 
 ## The survey
 
-Gender, age range, city, and eight one-line favorites (breakfast, food, drink, snack, dessert, hobby, Saturday activity, pizza topping). Players answer at least three. The survey is anonymous: no names, emails or IP addresses are stored. A random id kept in the browser means retaking the survey replaces earlier answers instead of counting twice.
+One question a day, on the game screen: when a game ends, today's question replaces the guess box. The questions are a 30-question bank in `shared/survey-schema.js`, asked in order by game day. With their first answer, players are also asked the city they live in, their age range, the region they grew up in, and their life stage (student, working, parent, retired; any that apply). That's remembered in the browser, so later days are just the question. Each day's answer is added to the player's earlier answers; answering the same question again replaces that one answer.
 
-To add a survey question, append it to `SURVEY_QUESTIONS` in `shared/survey-schema.js`. Never rename or reuse an existing `id`, because stored answers are keyed by it. The research agent can then map new game questions to it.
+The survey is anonymous: no names, emails or IP addresses are stored. A random id kept in the browser means retaking the survey replaces earlier answers instead of counting twice.
+
+Each question names how specific the answer should be ("dish", "brand", "item"), and its placeholder shows that level with ordinary answers that are unlikely to be top answers, so the hint doesn't steer people.
+
+To add a survey question, add it to `SURVEY_QUESTIONS`. Never rename or reuse an existing `id`, because stored answers are keyed by it. To stop asking one, mark it `retired: true` instead of deleting it. The research agent maps new game questions only to questions still being asked.
 
 ## API
 

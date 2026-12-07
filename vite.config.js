@@ -10,7 +10,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(import.meta.dirname, "index.html"),
-        survey: resolve(import.meta.dirname, "survey.html"),
         data: resolve(import.meta.dirname, "data.html"),
       },
     },
