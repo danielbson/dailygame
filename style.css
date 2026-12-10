@@ -8,45 +8,47 @@
   --radius: 4px;
   --content-max: 760px;
   /*
-   * Reference frame ≈ laptop / typical desktop (current “just right” size).
+   * Reference frame ≈ laptop / typical desktop.
    * --ui-scale = viewport / frame, clamped:
-   *   phone/tablet  → below 1 (compact chrome, big visual)
-   *   laptop/desktop → ~1 (what you liked)
-   *   huge monitors → above 1 (chrome grows so it doesn’t look tiny)
+   *   phone/tablet  → floored for legibility (still below original size)
+   *   laptop/desktop → ~1
+   *   huge monitors → above 1 (cap 1.3)
+   * Width floor is softer so narrow phones aren’t crushed; height leads.
    * Plate min-height stays viewport-based, not multiplied by --ui-scale.
    */
-  --design-h: 1200px;
-  --design-w: 1400px;
+  --design-h: 1100px;
+  --design-w: 1200px;
   --ui-scale: clamp(
-    0.58,
+    0.78,
     min(100dvh / var(--design-h), 100dvw / var(--design-w)),
-    1.35
+    1.3
   );
   /* Same thin stroke on landing + in-game containers (question, answers, input, etc.) */
   --stroke: 2px;
-  --page-pad-x: clamp(calc(10px * var(--ui-scale)), 2.5vw, 24px);
-  --page-pad-y: clamp(calc(4px * var(--ui-scale)), 0.8vh, 10px);
-  --control: calc(42px * var(--ui-scale));
-  --ui-font: calc(18px * var(--ui-scale));
-  --ui-pad-y: calc(10px * var(--ui-scale));
-  --ui-pad-x: calc(12px * var(--ui-scale));
-  --title-font: calc(22px * var(--ui-scale));
-  --day-font: calc(16px * var(--ui-scale));
-  --submit-icon: calc(18px * var(--ui-scale));
-  --heart-size: calc(54px * var(--ui-scale));
-  --hearts-row: calc(60px * var(--ui-scale));
+  --page-pad-x: clamp(calc(12px * var(--ui-scale)), 2.5vw, 28px);
+  --page-pad-y: clamp(calc(5px * var(--ui-scale)), 0.9vh, 10px);
+  /* Between original (52/22) and the too-small pass (42/18) */
+  --control: calc(46px * var(--ui-scale));
+  --ui-font: calc(20px * var(--ui-scale));
+  --ui-pad-y: calc(12px * var(--ui-scale));
+  --ui-pad-x: calc(14px * var(--ui-scale));
+  --title-font: calc(24px * var(--ui-scale));
+  --day-font: calc(18px * var(--ui-scale));
+  --submit-icon: calc(20px * var(--ui-scale));
+  --heart-size: calc(56px * var(--ui-scale));
+  --hearts-row: calc(62px * var(--ui-scale));
   --hearts-gap: calc(10px * var(--ui-scale));
   --answer-gap: calc(6px * var(--ui-scale));
   --row-gap: calc(8px * var(--ui-scale));
-  --pct-w: calc(48px * var(--ui-scale));
+  --pct-w: calc(50px * var(--ui-scale));
   /* Shared rhythm: title↔question, hearts↔answers */
   --section-gap: calc(10px * var(--ui-scale));
   /* Extra lift between answer grid and the guess field */
-  --guess-gap: calc(16px * var(--ui-scale));
+  --guess-gap: calc(18px * var(--ui-scale));
   /* Optical vertical nudge for VT323 metrics */
   --text-nudge: 0.08em;
   /* Center visual keeps a large, scale-independent share of the viewport */
-  --plate-min: clamp(240px, 46dvh, 560px);
+  --plate-min: clamp(240px, 44dvh, 560px);
 }
 
 *,
