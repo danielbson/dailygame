@@ -16,10 +16,10 @@
    * Width floor is softer so narrow phones aren’t crushed; height leads.
    * Plate min-height stays viewport-based, not multiplied by --ui-scale.
    */
-  --design-h: 1100px;
-  --design-w: 1200px;
+  --design-h: 1050px;
+  --design-w: 1150px;
   --ui-scale: clamp(
-    0.78,
+    0.84,
     min(100dvh / var(--design-h), 100dvw / var(--design-w)),
     1.3
   );
@@ -28,15 +28,15 @@
   --page-pad-x: clamp(calc(12px * var(--ui-scale)), 2.5vw, 28px);
   --page-pad-y: clamp(calc(5px * var(--ui-scale)), 0.9vh, 10px);
   /* Between original (52/22) and the too-small pass (42/18) */
-  --control: calc(46px * var(--ui-scale));
-  --ui-font: calc(20px * var(--ui-scale));
+  --control: calc(48px * var(--ui-scale));
+  --ui-font: calc(21px * var(--ui-scale));
   --ui-pad-y: calc(12px * var(--ui-scale));
   --ui-pad-x: calc(14px * var(--ui-scale));
-  --title-font: calc(24px * var(--ui-scale));
-  --day-font: calc(18px * var(--ui-scale));
+  --title-font: calc(25px * var(--ui-scale));
+  --day-font: calc(19px * var(--ui-scale));
   --submit-icon: calc(20px * var(--ui-scale));
-  --heart-size: calc(56px * var(--ui-scale));
-  --hearts-row: calc(62px * var(--ui-scale));
+  --heart-size: calc(58px * var(--ui-scale));
+  --hearts-row: calc(64px * var(--ui-scale));
   --hearts-gap: calc(10px * var(--ui-scale));
   --answer-gap: calc(6px * var(--ui-scale));
   --row-gap: calc(8px * var(--ui-scale));
