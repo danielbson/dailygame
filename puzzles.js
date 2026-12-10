@@ -2,7 +2,11 @@
 // top five survey answers, ranked. `aliases` are other ways people might say
 // the same answer. Spacing, punctuation, plurals and small typos are handled
 // automatically (see game.js), so only list genuinely different words.
-// `model` names a 3D item on the plate to show when that answer is found.
+//
+// Visuals: `scene` picks a composition from visuals/scenes/. Each answer's
+// `model` is a prop-bank id (see visuals/bank/catalog.js). Prefer reusing an
+// existing bank id over inventing a new mesh. Abstract answers (names, etc.)
+// map to the closest tangible stand-in.
 //
 // PLACEHOLDER DATA: these percentages are made up for prototyping, not real
 // survey results.
@@ -10,6 +14,7 @@
 export const PUZZLES = [
   {
     id: "nyc-breakfast",
+    scene: "breakfast",
     question: "Name the most eaten breakfast items (food and drinks) by New Yorkers.",
     answers: [
       {
@@ -46,28 +51,51 @@ export const PUZZLES = [
   },
   {
     id: "us-seniors-activity",
+    scene: "seniors",
     question: "In the US, what are seniors' (70+) favorite activities?",
     answers: [
-      { label: "Gardening", pct: 28, aliases: ["garden", "plants", "yard work"] },
-      { label: "Reading", pct: 22, aliases: ["read", "books", "book club", "newspaper"] },
-      { label: "Watching TV", pct: 18, aliases: ["tv", "shows", "game shows", "the news", "movies"] },
-      { label: "Walking", pct: 14, aliases: ["walk", "going for walks", "hiking", "mall walking"] },
+      {
+        label: "Gardening",
+        pct: 28,
+        model: "watering-can",
+        aliases: ["garden", "plants", "yard work"],
+      },
+      {
+        label: "Reading",
+        pct: 22,
+        model: "book",
+        aliases: ["read", "books", "book club", "newspaper"],
+      },
+      {
+        label: "Watching TV",
+        pct: 18,
+        model: "tv",
+        aliases: ["tv", "shows", "game shows", "the news", "movies"],
+      },
+      {
+        label: "Walking",
+        pct: 14,
+        model: "sneakers",
+        aliases: ["walk", "going for walks", "hiking", "mall walking"],
+      },
       {
         label: "Time with grandkids",
         pct: 10,
+        model: "toy-blocks",
         aliases: ["grandkids", "grandchildren", "family", "visiting family", "babysitting"],
       },
     ],
   },
   {
     id: "texas-dog-names",
+    scene: "dogs",
     question: "What are the most popular dog names among Texans?",
     answers: [
-      { label: "Bella", pct: 31 },
-      { label: "Max", pct: 24 },
-      { label: "Luna", pct: 17 },
-      { label: "Charlie", pct: 12 },
-      { label: "Cooper", pct: 8 },
+      { label: "Bella", pct: 31, model: "dog-spaniel" },
+      { label: "Max", pct: 24, model: "dog-lab" },
+      { label: "Luna", pct: 17, model: "dog-husky" },
+      { label: "Charlie", pct: 12, model: "dog-beagle" },
+      { label: "Cooper", pct: 8, model: "dog-corgi" },
     ],
   },
 ];

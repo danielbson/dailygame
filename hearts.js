@@ -14,8 +14,9 @@ function createHeartMesh(filled) {
     bevelEnabled: true,
     bevelThickness: 0.05,
     bevelSize: 0.05,
-    bevelSegments: 2,
-    curveSegments: 12,
+    bevelSegments: 1,
+    // Fewer segments → chunkier silhouette that reads at low res.
+    curveSegments: 5,
   });
   geometry.center();
 
@@ -27,9 +28,12 @@ function createHeartMesh(filled) {
   });
 
   const heart = new THREE.Group();
-  heart.add(new THREE.Mesh(geometry, material));
+  const body = new THREE.Mesh(geometry, material);
+  body.renderOrder = 1;
+  heart.add(body);
 
   if (filled) {
+    // Slightly inflated back-face shell — enough to hold at low res, not chunky.
     const rim = new THREE.Mesh(
       geometry.clone(),
       new THREE.MeshBasicMaterial({
@@ -38,7 +42,8 @@ function createHeartMesh(filled) {
         flatShading: true,
       })
     );
-    rim.scale.setScalar(1.1);
+    rim.scale.setScalar(1.16);
+    rim.renderOrder = 0;
     heart.add(rim);
   }
 
@@ -87,7 +92,11 @@ function createHeartSlot(container, filled) {
     const { half, lookY } = look;
     const cssW = Math.max(1, container.clientWidth || 40);
     const cssH = Math.max(1, container.clientHeight || 40);
-    renderer.setSize(Math.max(48, Math.round(cssW)), Math.max(48, Math.round(cssH)), false);
+    // Same crunch as the plate, but a bit denser so the outline can hold.
+    const pixelScale = 2.6;
+    const bufW = Math.max(22, Math.round(cssW / pixelScale));
+    const bufH = Math.max(22, Math.round(cssH / pixelScale));
+    renderer.setSize(bufW, bufH, false);
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
     const a = cssW / cssH;

@@ -1,4 +1,4 @@
-import { mountPlate } from "./plate.js";
+import { mountStage } from "./visuals/stage.js";
 import { mountLives } from "./hearts.js";
 import { createGame, parse, GUESS_SECONDS } from "./game.js";
 import { puzzleForToday } from "./puzzles.js";
@@ -9,14 +9,25 @@ const submit = form.querySelector(".submit-btn");
 const timerEl = document.getElementById("guess-timer");
 const toast = document.getElementById("toast");
 const slots = [...document.querySelectorAll(".answer[data-rank]")];
+const landing = document.getElementById("landing");
+const landingMenu = document.getElementById("landing-menu");
+const landingOptions = [...landingMenu.querySelectorAll(".landing__option")];
+const landingPanel = document.getElementById("landing-panel");
+const landingPanelTitle = document.getElementById("landing-panel-title");
+const landingPanelBody = document.getElementById("landing-panel-body");
+const landingPanelBack = document.getElementById("landing-panel-back");
+const gameEl = document.getElementById("game");
+const helpBtn = document.querySelector(".icon-btn--help");
+const menuBtn = document.querySelector(".icon-btn--menu");
 
 const { day, puzzle } = puzzleForToday(new Date(), location.search);
 const game = createGame(puzzle);
 
 document.getElementById("day-label").textContent = `Day ${day}`;
+document.getElementById("landing-day").textContent = `DAY ${day}`;
 document.getElementById("question-text").textContent = puzzle.question;
 
-const plate = mountPlate(document.getElementById("plate-stage"));
+const stage = mountStage(document.getElementById("plate-stage"), puzzle.scene);
 const lives = mountLives(document.getElementById("lives"));
 lives.setRemaining(game.hearts);
 
@@ -43,7 +54,7 @@ function revealAnswer(index, { missed = false, delay = 0 } = {}) {
     el("span", "answer-label", answer.label),
     el("span", "answer-pct", `${answer.pct}%`)
   );
-  if (answer.model) plate.reveal(answer.model);
+  if (answer.model) stage.reveal(answer.model);
 }
 
 let toastTimer = 0;
@@ -167,5 +178,90 @@ form.addEventListener("submit", (event) => {
   submitGuess(value);
 });
 
-startTimer();
-input.focus();
+const PANEL_COPY = {
+  howto: { title: "HOW TO PLAY", body: "COMING SOON" },
+  archives: { title: "ARCHIVES", body: "COMING SOON" },
+};
+
+let selectedIndex = 0;
+let gameStarted = false;
+
+function setSelected(index) {
+  selectedIndex = (index + landingOptions.length) % landingOptions.length;
+  landingOptions.forEach((option, i) => {
+    option.classList.toggle("is-selected", i === selectedIndex);
+  });
+}
+
+function openPanel(action) {
+  const copy = PANEL_COPY[action];
+  if (!copy) return;
+  landingPanelTitle.textContent = copy.title;
+  landingPanelBody.textContent = copy.body;
+  landingPanel.hidden = false;
+  landingPanelBack.focus();
+}
+
+function closePanel() {
+  landingPanel.hidden = true;
+  landingOptions[selectedIndex]?.focus();
+}
+
+function startGameFromLanding() {
+  if (gameStarted) return;
+  gameStarted = true;
+  landing.hidden = true;
+  gameEl.hidden = false;
+  helpBtn.hidden = false;
+  menuBtn.hidden = false;
+  startTimer();
+  input.focus();
+}
+
+function activateOption(action) {
+  if (action === "play") {
+    startGameFromLanding();
+    return;
+  }
+  openPanel(action);
+}
+
+landingOptions.forEach((option, index) => {
+  option.addEventListener("click", () => {
+    setSelected(index);
+    activateOption(option.dataset.action);
+  });
+  option.addEventListener("mouseenter", () => setSelected(index));
+});
+
+landingPanelBack.addEventListener("click", closePanel);
+
+landing.addEventListener("keydown", (event) => {
+  if (landing.hidden || gameStarted) return;
+
+  if (!landingPanel.hidden) {
+    if (event.key === "Escape" || event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      closePanel();
+    }
+    return;
+  }
+
+  if (event.key === "ArrowDown" || event.key === "s" || event.key === "S") {
+    event.preventDefault();
+    setSelected(selectedIndex + 1);
+    return;
+  }
+  if (event.key === "ArrowUp" || event.key === "w" || event.key === "W") {
+    event.preventDefault();
+    setSelected(selectedIndex - 1);
+    return;
+  }
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    activateOption(landingOptions[selectedIndex].dataset.action);
+  }
+});
+
+setSelected(0);
+landingOptions[0].focus();
