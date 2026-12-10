@@ -14,7 +14,7 @@ const goodSubmission = () => ({
   confidence: "medium",
   summary: "Combined two NYC polls.",
   sources: [{ title: "Poll A", url: "https://example.com/a", finding: "44% bagels" }, { title: "junk", url: "not a url", finding: "" }],
-  survey_mapping: { field: "breakfast", city: "New York", genders: [], age_ranges: [] },
+  survey_mapping: { field: "breakfast_dish", city: "New York", age_ranges: [], regions: [], life_stages: ["Working"] },
 });
 
 test("valid submissions are cleaned and sorted", () => {
@@ -24,7 +24,7 @@ test("valid submissions are cleaned and sorted", () => {
   // The label itself is a valid guess (it fits the 22-char input).
   assert.deepEqual(out.value.answers[0].aliases, ["bagel & cream cheese", "bagel", "bagels"]);
   assert.equal(out.value.sources.length, 1); // non-URL source dropped
-  assert.equal(out.value.survey_mapping.field, "breakfast");
+  assert.equal(out.value.survey_mapping.field, "breakfast_dish");
 });
 
 test("submissions that break game rules are rejected with fixable messages", () => {

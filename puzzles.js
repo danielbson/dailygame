@@ -2,6 +2,10 @@
 // top five survey answers, ranked. `aliases` are other ways people might say
 // the same answer. Spacing, punctuation, plurals and small typos are handled
 // automatically (see game.js), so only list genuinely different words.
+// A guess that contains an answer ("BLT on a bagel") already counts, so aliases
+// only need specific kinds that don't say the answer ("lox", "flat white").
+// `broader` lists categories above an answer ("carbs" for bagels). Guessing
+// one doesn't cost a heart; the player is asked to be more specific.
 //
 // Visuals: `scene` picks a composition from visuals/scenes/. Each answer's
 // `model` is a prop-bank id (see visuals/bank/catalog.js). Prefer reusing an
@@ -15,74 +19,96 @@ export const PUZZLES = [
   {
     id: "nyc-breakfast",
     scene: "breakfast",
-    question: "Name the most eaten breakfast items (food and drinks) by New Yorkers.",
+    question: "What type of food do New Yorkers eat or drink most for breakfast? (e.g., grits)",
     answers: [
       {
         label: "Bagels and cream cheese",
         pct: 44,
         model: "bagel",
-        aliases: ["bagel", "schmear", "bagel with schmear", "everything bagel"],
+        aliases: ["bagel", "schmear", "bagel with schmear", "everything bagel", "lox", "bialy"],
+        broader: ["bread", "carbs", "baked goods"],
       },
       {
         label: "Pastries",
         pct: 20,
         model: "croissant",
-        aliases: ["croissant", "danish", "muffin", "scone", "donut", "doughnut", "bear claw"],
+        aliases: [
+          "croissant", "danish", "muffin", "scone", "donut", "doughnut", "bear claw",
+          "pain au chocolat", "cinnamon roll", "babka", "rugelach", "cruller", "turnover",
+        ],
+        broader: ["baked goods", "carbs", "sweets"],
       },
       {
         label: "Coffee",
         pct: 14,
         model: "coffee",
-        aliases: ["latte", "espresso", "cappuccino", "cold brew", "iced coffee", "americano", "cortado"],
+        aliases: [
+          "latte", "espresso", "cappuccino", "cold brew", "iced coffee", "americano", "cortado",
+          "flat white", "macchiato", "mocha", "red eye",
+        ],
+        broader: ["drink", "beverage", "hot drink", "caffeine"],
       },
       {
         label: "Bacon, egg & cheese",
         pct: 9,
         model: "bec",
-        aliases: ["egg sandwich", "breakfast sandwich", "bodega sandwich"],
+        aliases: ["egg sandwich", "breakfast sandwich", "bodega sandwich", "egg and cheese", "sausage egg and cheese"],
+        broader: ["sandwich"],
       },
       {
         label: "Eggs",
         pct: 5,
         model: "eggs",
-        aliases: ["scrambled eggs", "fried eggs", "omelet", "omelette", "egg"],
+        aliases: ["scrambled eggs", "fried eggs", "omelet", "omelette", "egg", "eggs benedict", "frittata"],
+        broader: ["protein"],
       },
     ],
   },
   {
     id: "us-seniors-activity",
     scene: "seniors",
-    question: "In the US, what are seniors' (70+) favorite activities?",
+    question: "What type of activity do US seniors (70+) most like to do in their free time? (e.g., skateboarding)",
     answers: [
       {
         label: "Gardening",
         pct: 28,
         model: "watering-can",
-        aliases: ["garden", "plants", "yard work"],
+        aliases: ["garden", "plants", "yard work", "flowers", "planting", "weeding", "houseplants"],
+        broader: ["outdoors", "being outside", "nature"],
       },
       {
         label: "Reading",
         pct: 22,
         model: "book",
-        aliases: ["read", "books", "book club", "newspaper"],
+        aliases: ["read", "books", "book club", "newspaper", "novels", "magazines", "mysteries"],
+        broader: ["learning", "relaxing"],
       },
       {
         label: "Watching TV",
         pct: 18,
         model: "tv",
-        aliases: ["tv", "shows", "game shows", "the news", "movies"],
+        aliases: [
+          "tv", "shows", "game shows", "the news", "movies",
+          "jeopardy", "wheel of fortune", "soap operas", "netflix",
+        ],
+        broader: ["entertainment", "screen time", "media", "relaxing"],
       },
       {
         label: "Walking",
         pct: 14,
         model: "sneakers",
-        aliases: ["walk", "going for walks", "hiking", "mall walking"],
+        aliases: ["walk", "going for walks", "hiking", "mall walking", "stroll"],
+        broader: ["exercise", "fitness", "staying active", "outdoors", "being outside"],
       },
       {
         label: "Time with grandkids",
         pct: 10,
         model: "toy-blocks",
-        aliases: ["grandkids", "grandchildren", "family", "visiting family", "babysitting"],
+        aliases: [
+          "grandkids", "grandchildren", "family", "visiting family", "babysitting",
+          "grandson", "granddaughter", "grandbabies",
+        ],
+        broader: ["socializing", "loved ones"],
       },
     ],
   },

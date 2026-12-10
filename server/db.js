@@ -5,10 +5,12 @@ const SCHEMA = `
 CREATE TABLE IF NOT EXISTS survey_responses (
   id            INTEGER PRIMARY KEY,
   respondent_id TEXT NOT NULL UNIQUE,  -- random id kept in the player's browser
-  gender        TEXT NOT NULL,
+  gender        TEXT NOT NULL DEFAULT '', -- no longer asked; kept for older rows
   age_range     TEXT NOT NULL,
   city_raw      TEXT NOT NULL,          -- what they typed
   city          TEXT NOT NULL,          -- canonical, used for filters
+  region        TEXT NOT NULL DEFAULT '', -- where they grew up (REGIONS)
+  life_stages   TEXT NOT NULL DEFAULT '[]', -- JSON array of LIFE_STAGES
   created_at    TEXT NOT NULL,
   updated_at    TEXT NOT NULL
 );
@@ -27,7 +29,7 @@ CREATE TABLE IF NOT EXISTS questions (
   prompt       TEXT NOT NULL,
   notes        TEXT NOT NULL DEFAULT '',  -- extra context for the research agent
   survey_field TEXT,                      -- which survey answer backs this question
-  filters      TEXT NOT NULL DEFAULT '{}',-- {"city": "...", "genders": [...], "age_ranges": [...]}
+  filters      TEXT NOT NULL DEFAULT '{}',-- {"city", "age_ranges": [], "regions": [], "life_stages": []}
   created_at   TEXT NOT NULL
 );
 
@@ -86,8 +88,9 @@ export function normalizeFilters(filters = {}) {
   const list = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string" && x) : []);
   return {
     city: typeof filters.city === "string" ? normalizeCity(filters.city) : "",
-    genders: list(filters.genders),
     age_ranges: list(filters.age_ranges),
+    regions: list(filters.regions),
+    life_stages: list(filters.life_stages),
   };
 }
 
@@ -96,6 +99,10 @@ export function openDb(file = ":memory:") {
   const db = new DatabaseSync(file);
   db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
   db.exec(SCHEMA);
+  // Databases made before region and life stage were asked.
+  const columns = db.prepare("PRAGMA table_info(survey_responses)").all().map((c) => c.name);
+  if (!columns.includes("region")) db.exec("ALTER TABLE survey_responses ADD COLUMN region TEXT NOT NULL DEFAULT ''");
+  if (!columns.includes("life_stages")) db.exec("ALTER TABLE survey_responses ADD COLUMN life_stages TEXT NOT NULL DEFAULT '[]'");
 
   const tx = (fn) => {
     db.exec("BEGIN");
@@ -111,15 +118,16 @@ export function openDb(file = ":memory:") {
 
   const stmt = {
     upsertResponse: db.prepare(`
-      INSERT INTO survey_responses (respondent_id, gender, age_range, city_raw, city, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO survey_responses (respondent_id, gender, age_range, city_raw, city, region, life_stages, created_at, updated_at)
+      VALUES (?, '', ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(respondent_id) DO UPDATE SET
-        gender = excluded.gender, age_range = excluded.age_range,
-        city_raw = excluded.city_raw, city = excluded.city, updated_at = excluded.updated_at
+        age_range = excluded.age_range, city_raw = excluded.city_raw, city = excluded.city,
+        region = excluded.region, life_stages = excluded.life_stages, updated_at = excluded.updated_at
       RETURNING id`),
     findRespondent: db.prepare("SELECT id FROM survey_responses WHERE respondent_id = ?"),
-    clearAnswers: db.prepare("DELETE FROM survey_answers WHERE response_id = ?"),
-    insertAnswer: db.prepare("INSERT INTO survey_answers (response_id, field, value) VALUES (?, ?, ?)"),
+    upsertAnswer: db.prepare(`
+      INSERT INTO survey_answers (response_id, field, value) VALUES (?, ?, ?)
+      ON CONFLICT(response_id, field) DO UPDATE SET value = excluded.value`),
     countResponses: db.prepare("SELECT COUNT(*) AS n FROM survey_responses"),
     topCities: db.prepare("SELECT city, COUNT(*) AS n FROM survey_responses GROUP BY city ORDER BY n DESC, city LIMIT ?"),
     fieldCounts: db.prepare("SELECT field, COUNT(*) AS n FROM survey_answers GROUP BY field"),
@@ -140,14 +148,19 @@ export function openDb(file = ":memory:") {
   return {
     close: () => db.close(),
 
-    /** Insert or update (same respondent_id) one survey submission. */
-    saveSurveyResponse({ respondent_id, gender, age_range, city, answers }) {
+    /**
+     * Insert or update (same respondent_id) one survey submission. Answers are
+     * merged: a player answers one question a day, so earlier days' answers
+     * stay, and answering the same question again replaces that answer.
+     */
+    saveSurveyResponse({ respondent_id, age_range, city, region = "", life_stages = [], answers }) {
       return tx(() => {
         const t = now();
         const existed = Boolean(stmt.findRespondent.get(respondent_id));
-        const row = stmt.upsertResponse.get(respondent_id, gender, age_range, city, normalizeCity(city), t, t);
-        stmt.clearAnswers.run(row.id);
-        for (const [field, value] of Object.entries(answers)) stmt.insertAnswer.run(row.id, field, value);
+        const row = stmt.upsertResponse.get(
+          respondent_id, age_range, city, normalizeCity(city), region, JSON.stringify(life_stages), t, t
+        );
+        for (const [field, value] of Object.entries(answers)) stmt.upsertAnswer.run(row.id, field, value);
         return { id: row.id, updated: existed };
       });
     },
@@ -161,13 +174,19 @@ export function openDb(file = ":memory:") {
         where.push("r.city = ?");
         params.push(f.city);
       }
-      if (f.genders.length) {
-        where.push(`r.gender IN (${f.genders.map(() => "?").join(",")})`);
-        params.push(...f.genders);
-      }
+      const placeholders = (list) => list.map(() => "?").join(",");
       if (f.age_ranges.length) {
-        where.push(`r.age_range IN (${f.age_ranges.map(() => "?").join(",")})`);
+        where.push(`r.age_range IN (${placeholders(f.age_ranges)})`);
         params.push(...f.age_ranges);
+      }
+      if (f.regions.length) {
+        where.push(`r.region IN (${placeholders(f.regions)})`);
+        params.push(...f.regions);
+      }
+      if (f.life_stages.length) {
+        // Matches anyone with at least one of the stages (a working parent counts as a parent).
+        where.push(`EXISTS (SELECT 1 FROM json_each(r.life_stages) WHERE value IN (${placeholders(f.life_stages)}))`);
+        params.push(...f.life_stages);
       }
       const sql = `SELECT a.value FROM survey_answers a JOIN survey_responses r ON r.id = a.response_id WHERE ${where.join(" AND ")}`;
       return db.prepare(sql).all(...params).map((r) => r.value);

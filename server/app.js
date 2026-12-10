@@ -1,6 +1,6 @@
 import http from "node:http";
 import { timingSafeEqual } from "node:crypto";
-import { AGE_RANGES, GENDERS, SURVEY_FIELDS, validateSurvey } from "../shared/survey-schema.js";
+import { AGE_RANGES, LIFE_STAGES, REGIONS, SURVEY_FIELDS, validateSurvey } from "../shared/survey-schema.js";
 
 const BODY_LIMIT = 16 * 1024;
 const SURVEY_LIMIT_PER_HOUR = 20;
@@ -166,13 +166,17 @@ function validateQuestion(body) {
 
   const f = body.filters && typeof body.filters === "object" ? body.filters : {};
   const city = typeof f.city === "string" ? f.city.trim().slice(0, 40) : "";
-  const genders = Array.isArray(f.genders) ? f.genders : [];
-  const age_ranges = Array.isArray(f.age_ranges) ? f.age_ranges : [];
-  if (!genders.every((g) => GENDERS.includes(g))) errors.genders = `Only: ${GENDERS.join(", ")}`;
-  if (!age_ranges.every((a) => AGE_RANGES.includes(a))) errors.age_ranges = `Only: ${AGE_RANGES.join(", ")}`;
+  const listOf = (key, allowed) => {
+    const list = Array.isArray(f[key]) ? f[key] : [];
+    if (!list.every((v) => allowed.includes(v))) errors[key] = `Only: ${allowed.join(", ")}`;
+    return list;
+  };
+  const age_ranges = listOf("age_ranges", AGE_RANGES);
+  const regions = listOf("regions", REGIONS);
+  const life_stages = listOf("life_stages", LIFE_STAGES);
 
   if (Object.keys(errors).length) throw new HttpError(400, "Invalid question", errors);
-  return { prompt, notes, survey_field, filters: { city, genders, age_ranges } };
+  return { prompt, notes, survey_field, filters: { city, age_ranges, regions, life_stages } };
 }
 
 export function slugify(text) {
