@@ -6,7 +6,11 @@
 // only need specific kinds that don't say the answer ("lox", "flat white").
 // `broader` lists categories above an answer ("carbs" for bagels). Guessing
 // one doesn't cost a heart; the player is asked to be more specific.
-// `model` names a 3D item on the plate to show when that answer is found.
+//
+// Visuals: `scene` picks a composition from visuals/scenes/. Each answer's
+// `model` is a prop-bank id (see visuals/bank/catalog.js). Prefer reusing an
+// existing bank id over inventing a new mesh. Abstract answers (names, etc.)
+// map to the closest tangible stand-in.
 //
 // PLACEHOLDER DATA: these percentages are made up for prototyping, not real
 // survey results.
@@ -14,6 +18,7 @@
 export const PUZZLES = [
   {
     id: "nyc-breakfast",
+    scene: "breakfast",
     question: "What type of food do New Yorkers eat or drink most for breakfast? (e.g., grits)",
     answers: [
       {
@@ -61,23 +66,27 @@ export const PUZZLES = [
   },
   {
     id: "us-seniors-activity",
+    scene: "seniors",
     question: "What type of activity do US seniors (70+) most like to do in their free time? (e.g., skateboarding)",
     answers: [
       {
         label: "Gardening",
         pct: 28,
+        model: "watering-can",
         aliases: ["garden", "plants", "yard work", "flowers", "planting", "weeding", "houseplants"],
         broader: ["outdoors", "being outside", "nature"],
       },
       {
         label: "Reading",
         pct: 22,
+        model: "book",
         aliases: ["read", "books", "book club", "newspaper", "novels", "magazines", "mysteries"],
         broader: ["learning", "relaxing"],
       },
       {
         label: "Watching TV",
         pct: 18,
+        model: "tv",
         aliases: [
           "tv", "shows", "game shows", "the news", "movies",
           "jeopardy", "wheel of fortune", "soap operas", "netflix",
@@ -87,12 +96,14 @@ export const PUZZLES = [
       {
         label: "Walking",
         pct: 14,
+        model: "sneakers",
         aliases: ["walk", "going for walks", "hiking", "mall walking", "stroll"],
         broader: ["exercise", "fitness", "staying active", "outdoors", "being outside"],
       },
       {
         label: "Time with grandkids",
         pct: 10,
+        model: "toy-blocks",
         aliases: [
           "grandkids", "grandchildren", "family", "visiting family", "babysitting",
           "grandson", "granddaughter", "grandbabies",
@@ -103,13 +114,14 @@ export const PUZZLES = [
   },
   {
     id: "texas-dog-names",
+    scene: "dogs",
     question: "What are the most popular dog names among Texans?",
     answers: [
-      { label: "Bella", pct: 31 },
-      { label: "Max", pct: 24 },
-      { label: "Luna", pct: 17 },
-      { label: "Charlie", pct: 12 },
-      { label: "Cooper", pct: 8 },
+      { label: "Bella", pct: 31, model: "dog-spaniel" },
+      { label: "Max", pct: 24, model: "dog-lab" },
+      { label: "Luna", pct: 17, model: "dog-husky" },
+      { label: "Charlie", pct: 12, model: "dog-beagle" },
+      { label: "Cooper", pct: 8, model: "dog-corgi" },
     ],
   },
 ];
