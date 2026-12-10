@@ -93,6 +93,10 @@ function endGame(status) {
   input.disabled = true;
   submit.disabled = true;
   input.placeholder = "Come back tomorrow";
+  // End-of-game result copy is deferred to a later results popup.
+  clearTimeout(toastTimer);
+  toast.classList.remove("toast--show");
+  toast.textContent = "";
   // Ask today's one-question survey in place of the guess box, unless this
   // player already answered it.
   if (!survey.answered) {
@@ -100,10 +104,7 @@ function endGame(status) {
     gameEl.classList.add("game--survey");
     survey.show();
   }
-  if (status === "won") {
-    say("You found all 5!", { stay: true });
-    return;
-  }
+  if (status === "won") return;
   // Show what they missed, one after another.
   let delay = 300;
   game.answers.forEach((_, i) => {
@@ -111,7 +112,6 @@ function endGame(status) {
     revealAnswer(i, { missed: true, delay });
     delay += 200;
   });
-  say("Out of hearts", { stay: true });
 }
 
 let secondsLeft = GUESS_SECONDS;

@@ -188,10 +188,11 @@ body {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  /* Match guess-input / control row height */
+  /* One control-row tall by default; grows to 2 lines max on small screens */
   min-height: var(--control);
-  height: var(--control);
-  padding: 0 var(--ui-pad-x);
+  height: auto;
+  max-height: calc(var(--ui-font) * 2.3 + 16px * var(--ui-scale));
+  padding: calc(6px * var(--ui-scale)) var(--ui-pad-x);
   border: var(--stroke) solid var(--border);
   background: var(--bg);
   border-radius: 0;
@@ -199,15 +200,21 @@ body {
   width: fit-content;
   max-width: 100%;
   align-self: center;
+  overflow: hidden;
 }
 
 .question p {
   margin: 0;
   font-size: var(--ui-font);
   font-weight: 400;
-  line-height: 1;
+  line-height: 1.15;
   text-align: center;
-  white-space: nowrap;
+  white-space: normal;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   max-width: 100%;
   padding-top: var(--text-nudge);
 }
@@ -396,11 +403,10 @@ body {
   background: var(--muted);
 }
 
-/* —— Feedback toast (over the top of the plate) —— */
+/* —— Feedback toast (centered on the visual) —— */
 .toast {
   position: absolute;
-  /* Sit lower in the visual so it clears the question above. */
-  top: calc(28px * var(--ui-scale));
+  top: 50%;
   left: 50%;
   z-index: 3;
   margin: 0;
@@ -409,22 +415,22 @@ body {
   background: var(--accent-box);
   color: var(--accent-ink);
   font-size: calc(var(--ui-font) * 0.85);
-  font-weight: 700;
+  font-weight: 400;
   line-height: 1.2;
   text-align: center;
-  border-radius: var(--radius);
+  border-radius: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   pointer-events: none;
   opacity: 0;
-  transform: translate(-50%, -6px);
+  transform: translate(-50%, -50%) scale(0.98);
   transition: opacity 160ms ease, transform 160ms ease;
 }
 
 .toast--show {
   opacity: 1;
-  transform: translate(-50%, 0);
+  transform: translate(-50%, -50%) scale(1);
 }
 
 .sr-only {
