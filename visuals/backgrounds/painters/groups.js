@@ -1,6 +1,6 @@
 // Type C backgrounds: the place where a group is most itself, without people.
 
-import { mix, shade, spriteSize, dither } from "../pixels.js";
+import { mix, shade, spriteSize, dither, ramp } from "../pixels.js";
 import { WHITE, edges, clamp } from "./frame.js";
 
 // —— Gamers: desk at night, screen glow from the side ——
@@ -36,11 +36,12 @@ export function paintGamers(b, pal) {
   const cyan = pal["glow cyan"];
   const ink = shade(navy, -0.55);
   const e = edges(W, H);
+  const S = Math.min(W, H);
   const deskY = Math.round(H * 0.8);
 
   // Dark wall, lit from the left by the monitor.
   b.fill(navy);
-  b.columns(0, Math.round(W * 0.4), [mix(navy, cyan, 0.22), mix(navy, cyan, 0.1), navy], { y1: deskY });
+  b.columns(0, Math.round(W * 0.4), ramp([mix(navy, cyan, 0.22), mix(navy, cyan, 0.1), navy], 2), { y1: deskY });
   b.rect(0, deskY, W, 2, mix(violet, WHITE, 0.15));
   b.bands(deskY + 2, H, [shade(violet, -0.3), shade(violet, -0.45)]);
 
@@ -48,7 +49,7 @@ export function paintGamers(b, pal) {
     // Monitor, half out of frame on the left, glowing toward the room.
     // Wider than its band on small frames, so it runs off the left edge.
     const mw = clamp(Math.round(W * 0.26), 22, 40);
-    const mh = Math.max(16, Math.round(H * 0.2));
+    const mh = Math.max(16, Math.round(S * 0.2));
     const mx = e.left - 2 - mw;
     const my = deskY - 4 - mh;
     b.rect(mx, my, mw, mh, ink);
@@ -82,9 +83,10 @@ export function paintGamers(b, pal) {
 
     // Night window in the top-right corner.
     const ww = clamp(Math.round(W * 0.14), 12, W - e.right - 2);
-    const wh = Math.max(10, Math.round(H * 0.16));
+    const wh = Math.max(10, Math.round(S * 0.16));
     const wx = W - ww - 3;
-    const wy = 3;
+    // Low enough to clear the corner menu button.
+    const wy = Math.max(3, Math.round(S * 0.13));
     b.rect(wx - 1, wy - 1, ww + 2, wh + 2, ink);
     b.rect(wx, wy, ww, wh, shade(navy, -0.35));
     b.vline(wx + Math.floor(ww / 2), wy, wy + wh - 1, ink);
@@ -130,11 +132,12 @@ export function paintParents(b, pal) {
   const wood = pal["warm wood"];
   const ink = shade(wood, -0.6);
   const e = edges(W, H);
+  const S = Math.min(W, H);
   const counterY = Math.round(H * 0.8);
   const splashY = Math.max(e.bottom, counterY - Math.max(4, Math.round(H * 0.05)));
 
   // Sunny wall over a tiled backsplash, wood counter, sage cabinets.
-  b.bands(0, splashY, [mix(butter, WHITE, 0.42), mix(butter, WHITE, 0.25)]);
+  b.bands(0, splashY, ramp([mix(butter, WHITE, 0.42), mix(butter, WHITE, 0.25)], 2));
   b.rect(0, splashY, W, counterY - splashY, mix(sage, WHITE, 0.5));
   b.rect(0, counterY, W, 3, wood);
   b.rect(0, counterY + 3, W, H - counterY - 3, sage);
@@ -153,7 +156,7 @@ export function paintParents(b, pal) {
     }
 
     // Fridge on the left, standing on the floor.
-    const fw = clamp(Math.round(W * 0.2), 18, e.left - 2);
+    const fw = clamp(Math.round(W * 0.2), 18, Math.min(e.left - 2, 40));
     const fy = Math.round(H * 0.06);
     const body = mix(butter, WHITE, 0.7);
     b.rect(0, fy, fw + 1, H - fy, ink);
@@ -185,7 +188,7 @@ export function paintParents(b, pal) {
 
     // Morning window, top right, with light falling on the wall.
     const ww = clamp(Math.round(W * 0.15), 12, W - e.right - 3);
-    const wh = Math.max(12, Math.round(H * 0.18));
+    const wh = Math.max(12, Math.round(S * 0.18));
     const wx = W - ww - 4;
     const wy = Math.round(H * 0.06);
     b.rect(wx - 2, wy - 2, ww + 4, wh + 4, wood);
@@ -228,13 +231,14 @@ export function paintStudents(b, pal) {
   const cream = pal.cream;
   const ink = shade(blue, -0.6);
   const e = edges(W, H);
+  const S = Math.min(W, H);
   const deskY = Math.round(H * 0.8);
 
   // Night wall, darker at the top, with a warm pool of lamp light on the left.
-  b.bands(0, deskY, [shade(blue, -0.32), shade(blue, -0.18), shade(blue, -0.08)]);
+  b.bands(0, deskY, ramp([shade(blue, -0.32), shade(blue, -0.18), shade(blue, -0.08)], 2));
   const lampX = clamp(Math.round(W * 0.1), 6, e.left - 18);
   const glowX = lampX + 10;
-  const glowR = Math.min(e.left + 4, Math.round(H * 0.3));
+  const glowR = Math.min(e.left + 4, Math.round(S * 0.3));
   for (let y = deskY - glowR; y < deskY; y++) {
     for (let x = 0; x < glowX + glowR; x++) {
       const d = Math.hypot(x - glowX, (y - deskY) * 1.2) / glowR;
@@ -248,7 +252,7 @@ export function paintStudents(b, pal) {
     // String lights swagging along the top edge.
     const wire = ink;
     const swags = W > 140 ? 3 : 2;
-    const sag = Math.max(3, Math.min(e.top - 6, Math.round(H * 0.07)));
+    const sag = Math.max(3, Math.min(e.top - 6, Math.round(S * 0.07)));
     const bulbs = [mix(ochre, WHITE, 0.35), mix(cream, WHITE, 0.3)];
     let n = 0;
     for (let s = 0; s < swags; s++) {
@@ -271,7 +275,7 @@ export function paintStudents(b, pal) {
 
     // Desk lamp on the left with its cone of light on the desk.
     const metal = mix(ink, blue, 0.3);
-    const elbowY = deskY - Math.round(H * 0.2);
+    const elbowY = deskY - Math.round(S * 0.2);
     const headX = lampX + 9;
     const headY = elbowY - 3;
     const light = mix(cream, ochre, 0.25);

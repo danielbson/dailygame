@@ -1,9 +1,17 @@
 import { resolveBackground, renderBackground } from "./index.js";
 
 /**
- * Paint a puzzle's background into `container`, redrawing at the new size
- * when it changes. Art pixels are whole CSS pixels (3 on phones, 4 elsewhere)
- * so edges stay crisp. Returns { resolved, dispose }.
+ * How many CSS pixels one art pixel covers on a screen this size: about 190
+ * art pixels across the short side (a phone's width counts 1.5×), so the art
+ * stays equally chunky from phone to big monitor. Whole numbers keep edges crisp.
+ */
+export function artPixelSize(cssW, cssH) {
+  return Math.max(3, Math.min(7, Math.round(Math.min(cssW * 1.5, cssH) / 190)));
+}
+
+/**
+ * Paint a puzzle's background into `container` (the full screen), redrawing
+ * when its size changes. Returns { resolved, dispose }.
  */
 export function mountBackground(container, spec) {
   const resolved = resolveBackground(spec);
@@ -19,7 +27,7 @@ export function mountBackground(container, spec) {
     const cssW = container.clientWidth;
     const cssH = container.clientHeight;
     if (!cssW || !cssH) return;
-    const px = cssW < 480 ? 3 : 4;
+    const px = artPixelSize(cssW, cssH);
     const w = Math.ceil(cssW / px);
     const h = Math.ceil(cssH / px);
     const key = `${w}x${h}@${px}`;
@@ -28,7 +36,7 @@ export function mountBackground(container, spec) {
     const buf = renderBackground(resolved, w, h);
     canvas.width = w;
     canvas.height = h;
-    // Center the art so the empty middle lines up with the 3D visual.
+    // Center the art; any extra art pixel is cropped evenly at the edges.
     canvas.style.width = `${w * px}px`;
     canvas.style.height = `${h * px}px`;
     canvas.style.left = `${Math.floor((cssW - w * px) / 2)}px`;

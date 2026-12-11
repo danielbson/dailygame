@@ -5,10 +5,10 @@ import { TEMPLATES, TYPE_NAMES } from "./visuals/backgrounds/library.js";
 import { BACKGROUND_IDS, resolveBackground, renderBackground, promptFor, paletteEntries } from "./visuals/backgrounds/index.js";
 import { PUZZLES } from "./puzzles.js";
 
-// The game's visual panel at laptop and phone sizes, in art pixels.
+// Full screens at laptop (1280×900) and phone (390×844) sizes, in art pixels.
 const SIZES = [
-  { label: "Laptop", w: 176, h: 125, px: 4 },
-  { label: "Phone", w: 122, h: 150, px: 3 },
+  { label: "Laptop", w: 256, h: 180, px: 5 },
+  { label: "Phone", w: 130, h: 282, px: 3 },
 ];
 
 const el = (tag, props = {}, ...children) => {
@@ -93,7 +93,8 @@ function card(id) {
       "div",
       { className: "question-meta" },
       el("span", { className: "badge badge--solid", textContent: `${t.type} · ${TYPE_NAMES[t.type]}` }),
-      ...uses.map(({ p }) => el("span", { className: "badge", textContent: p.id }))
+      ...uses.map(({ p }) => el("span", { className: "badge", textContent: p.id })),
+      el("a", { className: "badge", href: `/?bg=${id}`, textContent: "Try in game →" })
     ),
     previews(resolved),
     fields(resolved),

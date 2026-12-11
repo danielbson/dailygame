@@ -11,6 +11,8 @@
 </head>
 <body>
   <div class="stage" id="stage">
+    <!-- Who was surveyed, painted full screen by visuals/backgrounds. The game sits on top. -->
+    <div class="screen-bg" id="screen-bg" aria-hidden="true"></div>
     <div class="landing" id="landing" role="dialog" aria-label="Title screen">
       <div class="landing__sky" aria-hidden="true"></div>
       <div class="landing__hills" aria-hidden="true"></div>
@@ -73,10 +75,7 @@
 
       <section class="visual" aria-label="Game visual">
         <p class="toast" id="toast" role="status" aria-live="polite"></p>
-        <div class="plate-stage" id="plate-stage">
-          <!-- Who was surveyed, painted by visuals/backgrounds. The 3D visual draws on top. -->
-          <div class="visual-bg" id="visual-bg" aria-hidden="true"></div>
-        </div>
+        <div class="plate-stage" id="plate-stage"></div>
         <div class="lives" id="lives" aria-label="3 of 3 lives remaining">
           <div class="life-slot" data-filled="true"></div>
           <div class="life-slot" data-filled="true"></div>

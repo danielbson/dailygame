@@ -1,5 +1,6 @@
 import { mountStage } from "./visuals/stage.js";
 import { mountBackground } from "./visuals/backgrounds/mount.js";
+import { backgroundFromSearch } from "./visuals/backgrounds/index.js";
 import { mountLives } from "./hearts.js";
 import { createGame, parse, GUESS_SECONDS } from "./game.js";
 import { puzzleForToday } from "./puzzles.js";
@@ -28,7 +29,8 @@ document.getElementById("day-label").textContent = `Day ${day}`;
 document.getElementById("landing-day").textContent = `DAY ${day}`;
 document.getElementById("question-text").textContent = puzzle.question;
 
-mountBackground(document.getElementById("visual-bg"), puzzle.background);
+// `?bg=group-gamers` tries another background on today's puzzle (see backgrounds.html).
+mountBackground(document.getElementById("screen-bg"), backgroundFromSearch(location.search) ?? puzzle.background);
 const stage = mountStage(document.getElementById("plate-stage"), puzzle.scene);
 const lives = mountLives(document.getElementById("lives"));
 lives.setRemaining(game.hearts);

@@ -20,7 +20,7 @@ npm test
 
 ## Backgrounds
 
-Who was surveyed decides the pixel-art background; what was asked decides the 3D visual on top of it. Set a puzzle's `background` in `puzzles.js` by asking, in order:
+Who was surveyed decides the pixel-art background, which fills the screen behind the game; what was asked decides the 3D visual on top of it. Set a puzzle's `background` in `puzzles.js` by asking, in order:
 
 | Question | Background |
 |---|---|
@@ -33,7 +33,9 @@ Who was surveyed decides the pixel-art background; what was asked decides the 3D
 
 A place or group asked of an age group keeps its scene in the era's colors: `{ scene: "place-nyc", palette: "era-genz" }`.
 
-The backgrounds are drawn in code (`visuals/backgrounds/painters/`), from the templates in `visuals/backgrounds/library.js`. A new group gets a template there and a painter. Painters draw only with their template's colors, which lets an era recolor any scene. They keep props to the edges, and a test fails if anything but flat backdrop lands in the middle 50% of the frame, where the 3D visual sits.
+To try a background on today's puzzle, add `?bg=group-gamers` (or `?bg=place-nyc%2Bera-genz`) to the game's URL. `/backgrounds.html` links each one.
+
+The backgrounds are drawn in code (`visuals/backgrounds/painters/`), from the templates in `visuals/backgrounds/library.js`. A new group gets a template there and a painter. Painters draw only with their template's colors, which lets an era recolor any scene. They keep props to the edges, and a test fails if anything but flat backdrop lands in the middle 50% of the screen, at phone through big-monitor sizes. Anything drawn on top of the background sits in its own box (title, question, answers, survey), so it reads on dark scenes too.
 
 ## Where answers come from
 
