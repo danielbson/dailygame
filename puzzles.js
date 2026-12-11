@@ -7,6 +7,11 @@
 // `broader` lists categories above an answer ("carbs" for bagels). Guessing
 // one doesn't cost a heart; the player is asked to be more specific.
 //
+// Background: who was surveyed. `background` is a template id from
+// visuals/backgrounds/library.js (which explains how to pick one), or a scene
+// in an era's palette: { scene: "place-nyc", palette: "era-genz" }.
+// Left out, it's the neutral default.
+//
 // Visuals: `scene` picks a composition from visuals/scenes/. Each answer's
 // `model` is a prop-bank id (see visuals/bank/catalog.js). Prefer reusing an
 // existing bank id over inventing a new mesh. Abstract answers (names, etc.)
@@ -19,6 +24,7 @@ export const PUZZLES = [
   {
     id: "nyc-breakfast",
     scene: "breakfast",
+    background: "place-nyc",
     question: "What type of food do New Yorkers eat or drink most for breakfast? (e.g., grits)",
     answers: [
       {
@@ -67,6 +73,8 @@ export const PUZZLES = [
   {
     id: "us-seniors-activity",
     scene: "seniors",
+    // 70+ in 2026 is mostly boomers (born 1946–56) plus the generation before.
+    background: "era-boomer",
     question: "What type of activity do US seniors (70+) most like to do in their free time? (e.g., skateboarding)",
     answers: [
       {
@@ -115,6 +123,7 @@ export const PUZZLES = [
   {
     id: "texas-dog-names",
     scene: "dogs",
+    background: "place-texas",
     question: "What are the most popular dog names among Texans?",
     answers: [
       { label: "Bella", pct: 31, model: "dog-spaniel" },

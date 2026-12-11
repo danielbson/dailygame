@@ -16,6 +16,24 @@ npm test
 |---|---|
 | `/` | The game |
 | `/data.html` | Internal: questions, their answers, and the data behind them (admin) |
+| `/backgrounds.html` | Internal: every background at laptop and phone sizes, with its template and image prompt |
+
+## Backgrounds
+
+Who was surveyed decides the pixel-art background; what was asked decides the 3D visual on top of it. Set a puzzle's `background` in `puzzles.js` by asking, in order:
+
+| Question | Background |
+|---|---|
+| Does it ask about a specific place? ("best NYC pizza spot") | **D.** That place's scene: `place-nyc` |
+| No group named? | **E.** `neutral-default` |
+| A city, state, region or country answered | **A.** A place scene: `place-nyc`, `place-texas`, `place-california` |
+| An age group or generation | **B.** An era's palette and texture, no scene: `era-genz`, `era-millennial`, `era-genx`, `era-boomer` |
+| People sharing an interest or role | **C.** Where the group is most itself: `group-gamers`, `group-parents`, `group-students` |
+| A broad ("Americans"), gender, or sensitive group | **E.** `neutral-default` |
+
+A place or group asked of an age group keeps its scene in the era's colors: `{ scene: "place-nyc", palette: "era-genz" }`.
+
+The backgrounds are drawn in code (`visuals/backgrounds/painters/`), from the templates in `visuals/backgrounds/library.js`. A new group gets a template there and a painter. Painters draw only with their template's colors, which lets an era recolor any scene. They keep props to the edges, and a test fails if anything but flat backdrop lands in the middle 50% of the frame, where the 3D visual sits.
 
 ## Where answers come from
 
