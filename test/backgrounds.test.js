@@ -1,16 +1,26 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { TEMPLATES, DEFAULT_BACKGROUND } from "../visuals/backgrounds/library.js";
-import { BACKGROUND_IDS, resolveBackground, renderBackground, promptFor, recolor } from "../visuals/backgrounds/index.js";
+import {
+  BACKGROUND_IDS,
+  resolveBackground,
+  renderBackground,
+  promptFor,
+  recolor,
+  backgroundFromSearch,
+} from "../visuals/backgrounds/index.js";
 import { edges } from "../visuals/backgrounds/painters/frame.js";
 import { PUZZLES } from "../puzzles.js";
 
-// Panel sizes in art pixels: laptop, phone, wide desktop, smallest phone.
+// Full screens in art pixels (see artPixelSize): laptop, phone, small phone,
+// phone on its side, tablet, 1440p monitor.
 const SIZES = [
-  [176, 125],
-  [122, 150],
-  [190, 90],
-  [99, 80],
+  [256, 180],
+  [130, 282],
+  [107, 190],
+  [282, 130],
+  [154, 205],
+  [366, 206],
 ];
 
 const MIXES = [
@@ -96,6 +106,12 @@ test("a scene in an era palette keeps its color names and takes the era's colors
   assert.match(prompt, /Palette: [^.]*(lilac|pink|baby blue|mint) #/);
   // Only an era can set the palette.
   assert.equal(resolveBackground({ scene: "place-nyc", palette: "place-texas" }).id, "place-nyc");
+});
+
+test("?bg= picks a background to try in the game", () => {
+  assert.equal(backgroundFromSearch("?day=2&bg=group-gamers"), "group-gamers");
+  assert.deepEqual(backgroundFromSearch("?bg=place-nyc%2Bera-genz"), { scene: "place-nyc", palette: "era-genz" });
+  assert.equal(backgroundFromSearch("?day=2"), null);
 });
 
 test("recolor keeps light and dark in order", () => {

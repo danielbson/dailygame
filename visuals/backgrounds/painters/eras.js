@@ -1,7 +1,7 @@
 // Type B backgrounds: no scene. An era is felt through palette and texture,
 // with at most a few small details at the edges.
 
-import { mix, shade, dither } from "../pixels.js";
+import { mix, shade, ramp } from "../pixels.js";
 import { WHITE, edges, inCenter } from "./frame.js";
 
 /** Random spots outside the empty middle, at least `pad` pixels from it. */
@@ -39,7 +39,7 @@ export function paintGenZ(b, pal, rand) {
   const blue = pal["baby blue"];
   const pink = pal.pink;
   const mint = pal.mint;
-  b.bands(0, H, [lilac, pink, blue, mint], { seam: 0.6 });
+  b.bands(0, H, ramp([lilac, pink, blue, mint], 3));
 
   b.detail(() => {
     for (const [x, y] of edgeSpots(W, H, rand, Math.round((W * H) / 600), 3)) {
@@ -91,7 +91,7 @@ export function paintMillennial(b, pal) {
   }
 
   b.detail(() => {
-    const barH = Math.max(6, Math.min(e.top - 4, Math.round(H * 0.11)));
+    const barH = Math.max(6, Math.min(e.top - 4, Math.round(Math.min(W, H) * 0.11)));
     glossBar(b, 0, barH, c);
     const lowH = Math.max(5, Math.round(barH * 0.8));
     glossBar(b, H - lowH, lowH, c, { flip: true });
@@ -127,7 +127,7 @@ export function paintGenX(b, pal, rand) {
   const { w: W, h: H } = b;
   const { teal, magenta, mustard, charcoal } = pal;
   const base = mix(mustard, WHITE, 0.78);
-  b.bands(0, H, [mix(teal, WHITE, 0.82), base, mix(magenta, WHITE, 0.84)], { seam: 0.7 });
+  b.bands(0, H, ramp([mix(teal, WHITE, 0.82), base, mix(magenta, WHITE, 0.84)], 2));
 
   // VHS: a soft tracking band near the bottom and a few faint streaks.
   const trackY = Math.round(H * 0.9);

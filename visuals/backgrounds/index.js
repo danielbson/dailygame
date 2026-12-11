@@ -64,6 +64,17 @@ export function resolveBackground(spec) {
 }
 
 /**
+ * `?bg=` in the game's URL tries a background on today's puzzle:
+ * "group-gamers", or a scene in an era palette, "place-nyc+era-genz".
+ */
+export function backgroundFromSearch(search) {
+  const value = new URLSearchParams(search).get("bg");
+  if (!value) return null;
+  const [scene, palette] = value.split("+");
+  return palette ? { scene, palette } : scene;
+}
+
+/**
  * Paint a resolved background at w × h art pixels. Returns the pixel buffer;
  * `buf.mask` marks detail pixels (props, scenery) for checks.
  */

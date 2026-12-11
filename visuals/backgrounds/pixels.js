@@ -34,6 +34,19 @@ export function shade(hex, amt) {
   return amt >= 0 ? mix(hex, "#ffffff", amt) : mix(hex, "#1a1418", -amt);
 }
 
+/**
+ * Add `steps` in-between shades between each pair of colors, for a stepped
+ * gradient: more bands, each a small change, like a 16-bit sky.
+ */
+export function ramp(colors, steps) {
+  const out = [];
+  colors.forEach((c, i) => {
+    out.push(c);
+    if (i < colors.length - 1) for (let s = 1; s <= steps; s++) out.push(mix(c, colors[i + 1], s / (steps + 1)));
+  });
+  return out;
+}
+
 /** Relative luminance, 0–1. */
 export function luma(hex) {
   const [r, g, b] = rgb(hex);
@@ -161,33 +174,25 @@ export function createBuffer(w, h) {
     /**
      * Vertical bands, top to bottom, from y0 to y1. Each color holds solid for
      * most of its band, with a short ordered-dither seam into the next, so the
-     * result reads as pixel bands, not a smooth gradient.
+     * result reads as pixel bands, not a smooth gradient. A seam is `seam` of
+     * a band, but never more than `maxSeam` art pixels, so full-screen bands
+     * don't turn into wide checkerboards.
      */
-    bands(y0, y1, colors, { x0 = 0, x1 = w, seam = 0.45 } = {}) {
-      const span = y1 - y0;
+    bands(y0, y1, colors, { x0 = 0, x1 = w, seam = 0.45, maxSeam = 6 } = {}) {
       const n = colors.length;
-      if (n === 1) return buf.rect(x0, y0, x1 - x0, span, colors[0]);
+      if (n === 1) return buf.rect(x0, y0, x1 - x0, y1 - y0, colors[0]);
+      const blend = seamBlend(y1 - y0, n, seam, maxSeam);
       for (let y = y0; y < y1; y++) {
-        const t = ((y - y0 + 0.5) / span) * (n - 1);
-        const i = Math.min(n - 2, Math.floor(t));
-        const f = t - i;
-        // Squash the blend into a seam around the middle of each step.
-        const lo = 0.5 - seam / 2;
-        const k = Math.min(1, Math.max(0, (f - lo) / seam));
+        const [i, k] = blend(y - y0);
         for (let x = x0; x < x1; x++) buf.px(x, y, dither(x, y, k) ? colors[i + 1] : colors[i]);
       }
     },
 
     /** Same as `bands`, left to right. */
-    columns(x0, x1, colors, { y0 = 0, y1 = h, seam = 0.45 } = {}) {
-      const span = x1 - x0;
-      const n = colors.length;
+    columns(x0, x1, colors, { y0 = 0, y1 = h, seam = 0.45, maxSeam = 6 } = {}) {
+      const blend = seamBlend(x1 - x0, colors.length, seam, maxSeam);
       for (let x = x0; x < x1; x++) {
-        const t = ((x - x0 + 0.5) / span) * (n - 1);
-        const i = Math.min(n - 2, Math.floor(t));
-        const f = t - i;
-        const lo = 0.5 - seam / 2;
-        const k = Math.min(1, Math.max(0, (f - lo) / seam));
+        const [i, k] = blend(x - x0);
         for (let y = y0; y < y1; y++) buf.px(x, y, dither(x, y, k) ? colors[i + 1] : colors[i]);
       }
     },
@@ -215,6 +220,22 @@ export function createBuffer(w, h) {
     },
   };
   return buf;
+}
+
+/**
+ * For a run of `span` pixels split into n colors: at offset d, which color
+ * pair applies and how far to blend into the second (0–1).
+ */
+function seamBlend(span, n, seam, maxSeam) {
+  const step = span / (n - 1);
+  const frac = Math.min(seam, maxSeam / step);
+  const lo = 0.5 - frac / 2;
+  return (d) => {
+    const t = ((d + 0.5) / span) * (n - 1);
+    const i = Math.min(n - 2, Math.floor(t));
+    const k = Math.min(1, Math.max(0, (t - i - lo) / frac));
+    return [i, k];
+  };
 }
 
 /** Width and height of a text sprite. */

@@ -1,6 +1,6 @@
 // Type A (and D) backgrounds: one recognizable setting, props at the edges.
 
-import { mix, shade, spriteSize } from "../pixels.js";
+import { mix, shade, spriteSize, ramp } from "../pixels.js";
 import { WHITE, edges, clamp } from "./frame.js";
 
 // —— New York: brownstone street corner, late afternoon ——
@@ -137,7 +137,7 @@ export function paintNyc(b, pal) {
 
   // Late-afternoon sky, warming toward the street.
   // Kept a step darker than a cream plate, so the main visual stays brightest.
-  b.bands(0, curbY, [mix(slate, WHITE, 0.3), mix(mix(slate, walk, 0.5), WHITE, 0.15), mix(mix(cab, walk, 0.5), WHITE, 0.1)]);
+  b.bands(0, curbY, ramp([mix(slate, WHITE, 0.3), mix(mix(slate, walk, 0.5), WHITE, 0.15), mix(mix(cab, walk, 0.5), WHITE, 0.1)], 2));
   b.rect(0, curbY, W, streetY - curbY, walk);
   b.rect(0, streetY, W, H - streetY, shade(slate, -0.38));
 
@@ -161,9 +161,34 @@ export function paintNyc(b, pal) {
     const laneY = streetY + Math.max(2, Math.round((H - streetY) * 0.6));
     for (let x = 3; x < W; x += 12) b.hline(x, x + 5, laneY, mix(walk, slate, 0.5));
 
+    // Each edge is a row of brownstones: one on a phone, more on wide screens.
+    const variants = [brick, mix(brick, walk, 0.18), shade(brick, -0.1)].map((tone) => ({
+      ...c,
+      brick: tone,
+      brickDark: shade(tone, -0.3),
+      mortar: shade(tone, -0.1),
+    }));
     const bw = clamp(Math.round(W * 0.22), 18, e.left - 1);
-    brownstone(b, 0, 0, bw, curbY, c, { door: "right", fireEscape: true });
-    brownstone(b, W - bw, Math.round(H * 0.1), bw, curbY, c, { door: "left", cornice: true });
+    const row = (x0, side) => {
+      const n = Math.max(1, Math.round(bw / 36));
+      for (let i = 0; i < n; i++) {
+        const bx = x0 + Math.round((bw * i) / n);
+        const w = x0 + Math.round((bw * (i + 1)) / n) - bx;
+        // k = 0 is the building nearest the middle of the screen.
+        const k = side === "left" ? n - 1 - i : i;
+        const top =
+          side === "left"
+            ? k === 0 ? 0 : Math.round(H * (0.05 + 0.04 * (k % 2)))
+            : Math.round(H * (0.1 + 0.05 * (k % 2)));
+        brownstone(b, bx, top, w, curbY, variants[k % variants.length], {
+          door: side === "left" ? "right" : "left",
+          cornice: top > 0,
+          fireEscape: side === "left" && k === 0,
+        });
+      }
+    };
+    row(0, "left");
+    row(W - bw, "right");
 
     // Soft late-afternoon shadow along the left side of the street.
     b.rect(0, curbY + 1, bw + 4, streetY - curbY - 2, shade(walk, -0.1));
@@ -231,16 +256,17 @@ export function paintTexas(b, pal, rand) {
   const e = edges(W, H);
   const ink = shade(mix(sage, rust, 0.35), -0.6);
 
+  const S = Math.min(W, H);
   const horizon = Math.round(H * 0.64);
   const roadY = Math.round(H * 0.82);
-  const roadH = Math.max(6, Math.round(H * 0.09));
+  const roadH = Math.max(6, Math.round(S * 0.08));
 
-  b.bands(0, horizon, [mix(sky, WHITE, 0.25), sky, mix(sky, sand, 0.55), mix(sand, WHITE, 0.3)]);
+  b.bands(0, horizon, ramp([mix(sky, WHITE, 0.25), sky, mix(sky, sand, 0.55), mix(sand, WHITE, 0.3)], 2));
   b.bands(horizon, H, [mix(sand, sage, 0.45), mix(sand, sage, 0.22), sand]);
 
   b.detail(() => {
     // Low sun on the right, half behind a far mesa.
-    const r = Math.max(4, Math.round(H * 0.05));
+    const r = Math.max(4, Math.round(S * 0.05));
     const sx = Math.max(e.right + r + 5, Math.round(W * 0.85));
     const sy = horizon - Math.round(r * 0.6);
     const glow = mix(sand, WHITE, 0.45);
@@ -256,23 +282,25 @@ export function paintTexas(b, pal, rand) {
     const mesa = mix(rust, sky, 0.6);
     const mesaTop = mix(rust, sky, 0.45);
     const mw = e.left - 2;
+    const mh = Math.max(6, Math.round(S * 0.05));
     for (let x = 0; x < mw; x++) {
       const t = x / mw;
-      const hgt = t < 0.55 ? 6 : Math.round(6 * (1 - (t - 0.55) / 0.45));
+      const hgt = t < 0.55 ? mh : Math.round(mh * (1 - (t - 0.55) / 0.45));
       if (hgt > 0) b.vline(x, horizon - hgt, horizon - 1, mesa);
-      if (hgt === 6) b.px(x, horizon - hgt, mesaTop);
+      if (hgt === mh) b.px(x, horizon - hgt, mesaTop);
     }
+    const mh2 = Math.round(mh * 0.65);
     for (let x = W - 1; x > W - 1 - mw * 0.7; x--) {
       const t = (W - 1 - x) / (mw * 0.7);
-      const hgt = t < 0.5 ? 4 : Math.round(4 * (1 - (t - 0.5) / 0.5));
+      const hgt = t < 0.5 ? mh2 : Math.round(mh2 * (1 - (t - 0.5) / 0.5));
       if (hgt > 0) b.vline(x, horizon - hgt, horizon - 1, mesa);
     }
 
     // Windmill standing in the field, left edge.
-    const R = Math.max(5, Math.round(H * 0.045));
+    const R = Math.max(5, Math.round(S * 0.045));
     const wx = clamp(Math.round(W * 0.12), R + 9, e.left - R - 2);
     const base = horizon + 2;
-    const top = base - Math.round(H * 0.34);
+    const top = base - Math.round(S * 0.34);
     const metal = mix(ink, sage, 0.3);
     b.line(wx - 3, base, wx - 1, top + 3, metal);
     b.line(wx + 3, base, wx + 1, top + 3, metal);
@@ -369,13 +397,14 @@ export function paintCalifornia(b, pal) {
   const { ocean, sand, coral, palm } = pal;
   const e = edges(W, H);
   const ink = shade(mix(ocean, palm, 0.5), -0.6);
+  const S = Math.min(W, H);
 
   const horizon = Math.round(H * 0.52);
   const shore = Math.round(H * 0.7);
   const walkY = Math.round(H * 0.84);
 
   // Hazy morning: pale sky, soft sea, a lighter band where they meet.
-  b.bands(0, horizon, [mix(ocean, WHITE, 0.6), mix(ocean, WHITE, 0.7), mix(coral, WHITE, 0.68)]);
+  b.bands(0, horizon, ramp([mix(ocean, WHITE, 0.6), mix(ocean, WHITE, 0.7), mix(coral, WHITE, 0.68)], 2));
   b.bands(horizon, shore, [mix(ocean, WHITE, 0.4), mix(ocean, WHITE, 0.15), ocean]);
   b.hline(0, W - 1, shore - 1, mix(ocean, WHITE, 0.55));
   b.bands(shore, walkY, [mix(sand, WHITE, 0.25), sand]);
@@ -438,7 +467,7 @@ export function paintCalifornia(b, pal) {
 
     // Surfboard standing in the sand next to the palm.
     const bx = clamp(Math.round(W * 0.2), crownX - 2, e.left - 4);
-    const br = Math.max(6, Math.round(H * 0.07));
+    const br = Math.max(6, Math.round(S * 0.07));
     const by = walkY - 2 - br;
     b.oval(bx, by, 3, br + 1, ink);
     b.oval(bx, by, 2, br, coral);

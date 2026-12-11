@@ -77,14 +77,33 @@ body {
   background: var(--bg);
 }
 
+/* Today's background fills the screen behind the game: who was surveyed.
+   Everything on top sits in its own box, so it reads on any scene. */
+.screen-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bg-canvas {
+  position: absolute;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
 .game {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   max-width: var(--content-max);
   margin: 0 auto;
   padding: var(--page-pad-y) var(--page-pad-x);
   padding-bottom: max(var(--page-pad-y), env(safe-area-inset-bottom));
-  background: var(--bg);
+  background: transparent;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -99,7 +118,7 @@ body {
   align-items: start;
   /* Equal side gutters so the title stays screen-centered between icons. */
   padding: 0 calc(var(--control) + var(--row-gap)) var(--section-gap);
-  background: var(--bg);
+  background: transparent;
   flex-shrink: 0;
 }
 
@@ -123,7 +142,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: transparent;
+  background: var(--bg);
   color: var(--text);
 }
 
@@ -158,8 +177,12 @@ body {
 
 .title-block {
   text-align: center;
-  padding-top: 2px;
-  width: 100%;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: calc(5px * var(--ui-scale)) calc(14px * var(--ui-scale)) calc(3px * var(--ui-scale));
+  border: var(--stroke) solid var(--border);
+  background: var(--bg);
 }
 
 .game-title {
@@ -256,30 +279,7 @@ body {
   margin: 0 auto;
 }
 
-/* Background panel: who was surveyed. Inset to line up with the answers,
-   since the plate stage bleeds into the page padding. */
-.visual-bg {
-  position: absolute;
-  top: var(--section-gap);
-  bottom: 0;
-  left: var(--page-pad-x);
-  right: var(--page-pad-x);
-  z-index: 0;
-  overflow: hidden;
-  border: var(--stroke) solid var(--border);
-  background: var(--bg);
-}
-
-.bg-canvas {
-  position: absolute;
-  display: block;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-}
-
 .plate-canvas {
-  position: relative;
-  z-index: 1;
   width: 100%;
   height: 100%;
   display: block;
@@ -484,6 +484,9 @@ body {
   justify-items: center;
   gap: calc(8px * var(--ui-scale));
   flex-shrink: 0;
+  padding: calc(8px * var(--ui-scale));
+  border: var(--stroke) solid var(--border);
+  background: var(--bg);
 }
 
 .daily-survey[hidden],
