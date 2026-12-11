@@ -2,7 +2,6 @@ import { mountStage } from "./visuals/stage.js";
 import { mountLives } from "./hearts.js";
 import { createGame, parse, GUESS_SECONDS } from "./game.js";
 import { puzzleForToday } from "./puzzles.js";
-import { mountDailySurvey } from "./daily-survey.js";
 
 const form = document.getElementById("guess-form");
 const input = document.getElementById("guess-input");
@@ -31,18 +30,6 @@ document.getElementById("question-text").textContent = puzzle.question;
 const stage = mountStage(document.getElementById("plate-stage"), puzzle.scene);
 const lives = mountLives(document.getElementById("lives"));
 lives.setRemaining(game.hearts);
-
-// Once the survey answer is saved, the guess box comes back, still closed.
-const survey = mountDailySurvey({
-  day,
-  say,
-  onDone() {
-    gameEl.classList.remove("game--survey");
-    form.hidden = false;
-    input.placeholder = "Come back tomorrow";
-    say("Thanks! Your answer is in", { stay: true });
-  },
-});
 
 const el = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -97,13 +84,6 @@ function endGame(status) {
   clearTimeout(toastTimer);
   toast.classList.remove("toast--show");
   toast.textContent = "";
-  // Ask today's one-question survey in place of the guess box, unless this
-  // player already answered it.
-  if (!survey.answered) {
-    form.hidden = true;
-    gameEl.classList.add("game--survey");
-    survey.show();
-  }
   if (status === "won") return;
   // Show what they missed, one after another.
   let delay = 300;

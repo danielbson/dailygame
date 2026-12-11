@@ -14,7 +14,7 @@ npm test
 
 | Page | What it is |
 |---|---|
-| `/` | The game, plus today's one-question survey once a game ends |
+| `/` | The game |
 | `/data.html` | Internal: questions, their answers, and the data behind them (admin) |
 
 ## Where answers come from
@@ -29,7 +29,9 @@ Survey answers are free text. They are normalized ("Bagels w/ cream cheese" = "b
 
 ## The survey
 
-One question a day, on the game screen: when a game ends, today's question replaces the guess box. The questions are a 30-question bank in `shared/survey-schema.js`, asked in order by game day. With their first answer, players are also asked the city they live in, their age range, the region they grew up in, and their life stage (student, working, parent, retired; any that apply). That's remembered in the browser, so later days are just the question. Each day's answer is added to the player's earlier answers; answering the same question again replaces that one answer.
+**Currently off:** the game no longer asks the survey (its screen code was removed; see git history for `daily-survey.js`). The question bank, the `/api/survey` endpoint and the aggregation below are still in place, so it can come back.
+
+When it was on: one question a day, on the game screen: when a game ends, today's question replaces the guess box. The questions are a 30-question bank in `shared/survey-schema.js`, asked in order by game day. With their first answer, players are also asked the city they live in, their age range, the region they grew up in, and their life stage (student, working, parent, retired; any that apply). That's remembered in the browser, so later days are just the question. Each day's answer is added to the player's earlier answers; answering the same question again replaces that one answer.
 
 The survey is anonymous: no names, emails or IP addresses are stored. A random id kept in the browser means retaking the survey replaces earlier answers instead of counting twice.
 
