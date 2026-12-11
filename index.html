@@ -73,7 +73,10 @@
 
       <section class="visual" aria-label="Game visual">
         <p class="toast" id="toast" role="status" aria-live="polite"></p>
-        <div class="plate-stage" id="plate-stage"></div>
+        <div class="plate-stage" id="plate-stage">
+          <!-- Who was surveyed, painted by visuals/backgrounds. The 3D visual draws on top. -->
+          <div class="visual-bg" id="visual-bg" aria-hidden="true"></div>
+        </div>
         <div class="lives" id="lives" aria-label="3 of 3 lives remaining">
           <div class="life-slot" data-filled="true"></div>
           <div class="life-slot" data-filled="true"></div>
