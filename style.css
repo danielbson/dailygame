@@ -180,9 +180,9 @@ body {
   width: fit-content;
   max-width: 100%;
   margin: 0 auto;
-  padding: calc(5px * var(--ui-scale)) calc(14px * var(--ui-scale)) calc(3px * var(--ui-scale));
-  border: var(--stroke) solid var(--border);
-  background: var(--bg);
+  padding: calc(4px * var(--ui-scale)) calc(6px * var(--ui-scale));
+  border: none;
+  background: transparent;
 }
 
 .game-title {
@@ -192,8 +192,9 @@ body {
   font-weight: 400;
   letter-spacing: 0.04em;
   line-height: 1.35;
-  /* Press Start 2P has no bold weight — fake a heavier title */
-  -webkit-text-stroke: max(0.7px, calc(1.15px * var(--ui-scale))) currentColor;
+  color: var(--text);
+  /* Thick white outline so the title reads over busy backgrounds */
+  -webkit-text-stroke: max(3px, calc(4px * var(--ui-scale))) #ffffff;
   paint-order: stroke fill;
 }
 
@@ -202,6 +203,9 @@ body {
   font-size: var(--day-font);
   font-weight: 400;
   letter-spacing: 0.01em;
+  color: var(--text);
+  -webkit-text-stroke: max(2.5px, calc(3.25px * var(--ui-scale))) #ffffff;
+  paint-order: stroke fill;
 }
 
 /* —— Question —— */
@@ -524,7 +528,7 @@ body {
   display: grid;
   place-items: center;
   border: var(--stroke) solid var(--border);
-  background: transparent;
+  background: var(--bg);
   color: var(--text);
   cursor: pointer;
   appearance: none;
