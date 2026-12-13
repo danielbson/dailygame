@@ -47,8 +47,8 @@
   --guess-gap: calc(18px * var(--ui-scale));
   /* Optical vertical nudge for VT323 metrics */
   --text-nudge: 0.08em;
-  /* Center visual keeps a large, scale-independent share of the viewport */
-  --plate-min: clamp(240px, 44dvh, 560px);
+  /* Center visual claims a larger, scale-independent share of the viewport */
+  --plate-min: clamp(260px, 52dvh, 600px);
 }
 
 *,

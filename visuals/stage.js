@@ -111,7 +111,7 @@ export function mountStage(container, sceneId) {
   if (viewExt.maxX < 0.2) viewExt.maxX = 1.4;
   if (viewExt.maxY < 0.2) viewExt.maxY = 1.1;
 
-  const PAD = 1.08;
+  const PAD = 1.03;
 
   const frameView = () => {
     const a = Math.max(0.2, camera.aspect || 1);
