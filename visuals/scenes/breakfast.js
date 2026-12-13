@@ -31,9 +31,9 @@ export function buildBreakfastScene() {
   eggs.rotation.set(0.1, 0.35, -0.05);
   eggs.scale.setScalar(1.95);
 
-  // Coffee sits just behind the plate rim (stage renders it in a behind pass).
+  // Coffee tucked just behind the plate rim (behind pass keeps it under the plate).
   const coffee = createCoffee();
-  coffee.position.set(0.55, 0.4, -1.05);
+  coffee.position.set(0.42, 0.36, -0.72);
   coffee.scale.setScalar(1.5);
 
   return {

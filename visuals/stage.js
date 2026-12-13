@@ -81,14 +81,19 @@ export function mountStage(container, sceneId) {
   for (const root of fitRoots) collectMeshes(root);
 
   const savedY = spin.rotation.y;
-  const savedBehindY = behindSpin.rotation.y;
+  const behindList = Object.values(behindItems);
+  const savedBehindYs = behindList.map((item) => item.rotation.y);
   camera.position.copy(viewDir).multiplyScalar(12);
   camera.lookAt(0, 0, 0);
   camera.updateMatrixWorld(true);
 
   for (let i = 0; i < 16; i++) {
-    spin.rotation.y = (i / 16) * Math.PI * 2;
-    behindSpin.rotation.y = (i / 16) * Math.PI * 2;
+    const angle = (i / 16) * Math.PI * 2;
+    spin.rotation.y = angle;
+    // Behind props spin in place on their own Y — don't orbit the stage origin.
+    for (let b = 0; b < behindList.length; b++) {
+      behindList[b].rotation.y = savedBehindYs[b] + angle;
+    }
     pivot.updateMatrixWorld(true);
     behindSpin.updateMatrixWorld(true);
     for (const mesh of fitMeshes) {
@@ -103,7 +108,9 @@ export function mountStage(container, sceneId) {
     }
   }
   spin.rotation.y = savedY;
-  behindSpin.rotation.y = savedBehindY;
+  for (let b = 0; b < behindList.length; b++) {
+    behindList[b].rotation.y = savedBehindYs[b];
+  }
   pivot.updateMatrixWorld(true);
   behindSpin.updateMatrixWorld(true);
 
@@ -159,7 +166,10 @@ export function mountStage(container, sceneId) {
   const tick = () => {
     frame += 1;
     spin.rotation.y += 0.01;
-    if (hasBehind) behindSpin.rotation.y -= 0.014;
+    // Behind props (e.g. coffee) rotate on their local Y, staying put.
+    if (hasBehind) {
+      for (const item of behindList) item.rotation.y += 0.014;
+    }
     pivot.rotation.x = baseTiltX + Math.sin(frame * 0.004) * 0.025;
     pivot.rotation.z = Math.sin(frame * 0.003) * 0.015;
 
