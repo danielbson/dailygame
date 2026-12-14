@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Daily Game</title>
+  <title>COPYCAT</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
@@ -17,8 +17,9 @@
       <div class="landing__sky" aria-hidden="true"></div>
       <div class="landing__hills" aria-hidden="true"></div>
       <div class="landing__inner">
-        <h1 class="landing__title">GAME NAME</h1>
+        <h1 class="landing__title">COPYCAT</h1>
         <p class="landing__day" id="landing-day">DAY 1</p>
+        <div class="landing__visual" id="landing-visual" aria-hidden="true"></div>
         <nav class="landing__menu" id="landing-menu" aria-label="Main menu">
           <button class="landing__option is-selected" type="button" data-action="play" role="menuitem">
             <span class="landing__cursor" aria-hidden="true"></span>
@@ -37,7 +38,7 @@
       <div class="landing-panel" id="landing-panel" hidden>
         <div class="landing-panel__box" role="document">
           <p class="landing-panel__title" id="landing-panel-title">HOW TO PLAY</p>
-          <p class="landing-panel__body" id="landing-panel-body">COMING SOON</p>
+          <div class="landing-panel__body" id="landing-panel-body"></div>
           <button class="landing-panel__back" type="button" id="landing-panel-back">
             <span class="landing__cursor" aria-hidden="true"></span>
             <span>BACK</span>
@@ -61,10 +62,10 @@
         <path d="M5 7 H19 M5 12 H19 M5 17 H19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"/>
       </svg>
     </button>
-    <div class="game" id="game" role="application" aria-label="Daily Game" hidden>
+    <div class="game" id="game" role="application" aria-label="COPYCAT" hidden>
       <header class="header">
         <div class="title-block">
-          <h1 class="game-title">GAME NAME</h1>
+          <h1 class="game-title">COPYCAT</h1>
           <p class="day-label" id="day-label">Day 1</p>
         </div>
       </header>

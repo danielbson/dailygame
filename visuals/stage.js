@@ -5,8 +5,18 @@ import { buildScene } from "./scenes/index.js";
 /**
  * Shared low-poly / pixelated stage used by every daily scene.
  * Returns { reveal(modelId), dispose() } — same contract as the old mountPlate.
+ *
+ * options.pixelScale — CSS px per buffer pixel (default 3.2). Lower = sharper.
+ * options.shadow — ground blob (default true).
+ * options.pad — frustum padding around fit bounds (default 1.08).
+ * options.viewDir — camera look direction (default game angle).
+ * options.pivotY — vertical stage offset (default -0.28).
+ * options.tiltDeg — base X tilt in degrees (default 8).
  */
-export function mountStage(container, sceneId) {
+export function mountStage(container, sceneId, options = {}) {
+  const pixelScale = options.pixelScale ?? 3.2;
+  const showShadow = options.shadow !== false;
+  const PAD = options.pad ?? 1.08;
   const built = buildScene(sceneId);
   const {
     base,
@@ -19,7 +29,9 @@ export function mountStage(container, sceneId) {
   scene.background = null;
 
   const camera = new THREE.OrthographicCamera(-2, 2, 2, -2, 0.1, 40);
-  const viewDir = new THREE.Vector3(0.2, 0.8, 1.4).normalize();
+  const viewDir = new THREE.Vector3(
+    ...(Array.isArray(options.viewDir) ? options.viewDir : [0.2, 0.8, 1.4])
+  ).normalize();
 
   const renderer = new THREE.WebGLRenderer({
     antialias: false,
@@ -49,9 +61,9 @@ export function mountStage(container, sceneId) {
   for (const item of Object.values(items)) spin.add(item);
 
   const pivot = new THREE.Group();
-  const baseTiltX = THREE.MathUtils.degToRad(8);
+  const baseTiltX = THREE.MathUtils.degToRad(options.tiltDeg ?? 8);
   pivot.rotation.set(baseTiltX, 0, 0);
-  pivot.position.y = -0.28;
+  pivot.position.y = options.pivotY ?? -0.28;
   pivot.add(spin);
   scene.add(pivot);
 
@@ -61,6 +73,7 @@ export function mountStage(container, sceneId) {
   scene.add(behindSpin);
 
   const shadow = createGroundShadow();
+  shadow.visible = showShadow;
   scene.add(shadow);
 
   const revealable = { ...items, ...behindItems };
@@ -78,40 +91,50 @@ export function mountStage(container, sceneId) {
       if (child.isMesh && child.geometry?.attributes?.position) fitMeshes.push(child);
     });
   };
-  for (const root of fitRoots) collectMeshes(root);
 
-  const savedY = spin.rotation.y;
-  const savedBehindY = behindSpin.rotation.y;
-  camera.position.copy(viewDir).multiplyScalar(12);
-  camera.lookAt(0, 0, 0);
-  camera.updateMatrixWorld(true);
+  const behindList = Object.values(behindItems);
 
-  for (let i = 0; i < 16; i++) {
-    spin.rotation.y = (i / 16) * Math.PI * 2;
-    behindSpin.rotation.y = (i / 16) * Math.PI * 2;
-    pivot.updateMatrixWorld(true);
-    behindSpin.updateMatrixWorld(true);
-    for (const mesh of fitMeshes) {
-      const attr = mesh.geometry.attributes.position;
-      for (let v = 0; v < attr.count; v++) {
-        corner.fromBufferAttribute(attr, v);
-        corner.applyMatrix4(mesh.matrixWorld);
-        corner.applyMatrix4(camera.matrixWorldInverse);
-        viewExt.maxX = Math.max(viewExt.maxX, Math.abs(corner.x));
-        viewExt.maxY = Math.max(viewExt.maxY, Math.abs(corner.y));
+  const measureExtents = () => {
+    fitMeshes.length = 0;
+    for (const root of fitRoots) collectMeshes(root);
+    viewExt.maxX = 0;
+    viewExt.maxY = 0;
+
+    const savedY = spin.rotation.y;
+    const savedBehindYs = behindList.map((item) => item.rotation.y);
+    camera.position.copy(viewDir).multiplyScalar(12);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld(true);
+
+    for (let i = 0; i < 16; i++) {
+      const angle = (i / 16) * Math.PI * 2;
+      spin.rotation.y = angle;
+      for (let b = 0; b < behindList.length; b++) {
+        behindList[b].rotation.y = savedBehindYs[b] + angle;
+      }
+      pivot.updateMatrixWorld(true);
+      behindSpin.updateMatrixWorld(true);
+      for (const mesh of fitMeshes) {
+        const attr = mesh.geometry.attributes.position;
+        for (let v = 0; v < attr.count; v++) {
+          corner.fromBufferAttribute(attr, v);
+          corner.applyMatrix4(mesh.matrixWorld);
+          corner.applyMatrix4(camera.matrixWorldInverse);
+          viewExt.maxX = Math.max(viewExt.maxX, Math.abs(corner.x));
+          viewExt.maxY = Math.max(viewExt.maxY, Math.abs(corner.y));
+        }
       }
     }
-  }
-  spin.rotation.y = savedY;
-  behindSpin.rotation.y = savedBehindY;
-  pivot.updateMatrixWorld(true);
-  behindSpin.updateMatrixWorld(true);
+    spin.rotation.y = savedY;
+    for (let b = 0; b < behindList.length; b++) {
+      behindList[b].rotation.y = savedBehindYs[b];
+    }
+    pivot.updateMatrixWorld(true);
+    behindSpin.updateMatrixWorld(true);
 
-  // Empty bank / failed fit still needs a usable ortho frustum.
-  if (viewExt.maxX < 0.2) viewExt.maxX = 1.4;
-  if (viewExt.maxY < 0.2) viewExt.maxY = 1.1;
-
-  const PAD = 1.03;
+    if (viewExt.maxX < 0.2) viewExt.maxX = 1.4;
+    if (viewExt.maxY < 0.2) viewExt.maxY = 1.1;
+  };
 
   const frameView = () => {
     const a = Math.max(0.2, camera.aspect || 1);
@@ -136,10 +159,11 @@ export function mountStage(container, sceneId) {
     camera.updateProjectionMatrix();
   };
 
+  measureExtents();
+
   const syncSize = () => {
     const cssW = Math.max(1, container.clientWidth || container.offsetWidth);
     const cssH = Math.max(1, container.clientHeight || container.offsetHeight);
-    const pixelScale = 3.2;
     const bufW = Math.max(96, Math.round(cssW / pixelScale));
     const bufH = Math.max(96, Math.round(cssH / pixelScale));
     renderer.setSize(bufW, bufH, false);
@@ -159,7 +183,10 @@ export function mountStage(container, sceneId) {
   const tick = () => {
     frame += 1;
     spin.rotation.y += 0.01;
-    if (hasBehind) behindSpin.rotation.y -= 0.014;
+    // Behind props (e.g. coffee) rotate on their local Y, staying put.
+    if (hasBehind) {
+      for (const item of behindList) item.rotation.y += 0.014;
+    }
     pivot.rotation.x = baseTiltX + Math.sin(frame * 0.004) * 0.025;
     pivot.rotation.z = Math.sin(frame * 0.003) * 0.015;
 
@@ -185,14 +212,14 @@ export function mountStage(container, sceneId) {
       renderer.clearDepth();
       behindSpin.visible = false;
       pivot.visible = true;
-      shadow.visible = true;
+      shadow.visible = showShadow;
       renderer.render(scene, camera);
 
       behindSpin.visible = true;
       for (const [id, obj] of Object.entries(behindItems)) obj.visible = behindOn[id];
     } else {
       pivot.visible = true;
-      shadow.visible = true;
+      shadow.visible = showShadow;
       behindSpin.visible = false;
       renderer.render(scene, camera);
     }
@@ -209,6 +236,16 @@ export function mountStage(container, sceneId) {
     popping.set(item, { start: frame, scale: item.scale.x });
     item.scale.setScalar(0.001);
   };
+
+  const refit = () => {
+    measureExtents();
+    frameView();
+  };
+
+  // Async props (e.g. title meme cat) rebuild after mount — reframe when ready.
+  if (base?.userData?.ready && typeof base.userData.ready.then === "function") {
+    base.userData.ready.then(refit);
+  }
 
   const dispose = () => {
     cancelAnimationFrame(raf);
@@ -231,5 +268,5 @@ export function mountStage(container, sceneId) {
     renderer.domElement.remove();
   };
 
-  return { reveal, dispose };
+  return { reveal, dispose, refit };
 }
