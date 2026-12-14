@@ -13,6 +13,7 @@
  *   plate          cream breakfast plate          food.js
  *   dog-bed        oval pet cushion + bone        dogs.js
  *   park-bench     wood + iron bench              seniors.js
+ *   black-cat      sitting title mascot           cat.js
  *
  * Food
  *   croissant      flaky pastry                   food.js
@@ -37,7 +38,7 @@
  */
 
 export const PROP_BANK = {
-  bases: ["plate", "dog-bed", "park-bench"],
+  bases: ["plate", "dog-bed", "park-bench", "black-cat"],
   food: ["croissant", "bagel", "coffee", "bec", "eggs"],
   dogs: ["dog-spaniel", "dog-lab", "dog-husky", "dog-beagle", "dog-corgi"],
   leisure: ["watering-can", "book", "tv", "sneakers", "toy-blocks"],

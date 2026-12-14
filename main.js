@@ -2,7 +2,7 @@ import { mountStage } from "./visuals/stage.js";
 import { mountBackground } from "./visuals/backgrounds/mount.js";
 import { backgroundFromSearch } from "./visuals/backgrounds/index.js";
 import { mountLives } from "./hearts.js";
-import { createGame, parse, GUESS_SECONDS } from "./game.js";
+import { createGame, parse, GUESS_SECONDS, MAX_HEARTS } from "./game.js";
 import { puzzleForToday } from "./puzzles.js";
 
 const form = document.getElementById("guess-form");
@@ -31,6 +31,16 @@ document.getElementById("question-text").textContent = puzzle.question;
 
 // `?bg=group-gamers` tries another background on today's puzzle (see backgrounds.html).
 mountBackground(document.getElementById("screen-bg"), backgroundFromSearch(location.search) ?? puzzle.background);
+// Match in-game plate crispness: larger stage + denser pixel buffer.
+const titleStage = mountStage(document.getElementById("landing-visual"), "title", {
+  pixelScale: 2.0,
+  shadow: false,
+  pad: 1.02,
+  // Dead-on; content is optically centered in cat.js
+  viewDir: [0, 0, 1],
+  tiltDeg: 0,
+  pivotY: 0,
+});
 const stage = mountStage(document.getElementById("plate-stage"), puzzle.scene);
 const lives = mountLives(document.getElementById("lives"));
 lives.setRemaining(game.hearts);
@@ -189,11 +199,6 @@ form.addEventListener("submit", (event) => {
   submitGuess(value);
 });
 
-const PANEL_COPY = {
-  howto: { title: "HOW TO PLAY", body: "COMING SOON" },
-  archives: { title: "ARCHIVES", body: "COMING SOON" },
-};
-
 let selectedIndex = 0;
 let gameStarted = false;
 
@@ -204,11 +209,113 @@ function setSelected(index) {
   });
 }
 
+function renderHowToBody() {
+  const screen = document.createElement("div");
+  screen.className = "gb-screen";
+  screen.setAttribute("aria-hidden", "true");
+
+  const bezel = document.createElement("div");
+  bezel.className = "gb-screen__bezel";
+
+  const lcd = document.createElement("div");
+  lcd.className = "gb-screen__lcd gb-woods";
+
+  const sky = document.createElement("div");
+  sky.className = "gb-woods__sky";
+
+  const canopy = document.createElement("div");
+  canopy.className = "gb-woods__canopy";
+
+  const trees = document.createElement("div");
+  trees.className = "gb-woods__trees";
+  for (let i = 0; i < 5; i++) {
+    const tree = document.createElement("span");
+    tree.className = `gb-tree gb-tree--${i + 1}`;
+    trees.appendChild(tree);
+  }
+
+  const ground = document.createElement("div");
+  ground.className = "gb-woods__ground";
+
+  const hearts = document.createElement("div");
+  hearts.className = "gb-screen__hearts";
+  for (let i = 0; i < MAX_HEARTS; i++) {
+    const h = document.createElement("span");
+    h.className = "gb-heart";
+    hearts.appendChild(h);
+  }
+
+  const path = document.createElement("div");
+  path.className = "gb-woods__path";
+
+  for (let i = 1; i <= 5; i++) {
+    const rank = document.createElement("span");
+    rank.className = `gb-rank gb-rank--${i}`;
+    rank.textContent = String(i);
+    path.appendChild(rank);
+  }
+
+  const hero = document.createElement("div");
+  hero.className = "gb-hero";
+  hero.innerHTML = '<span class="gb-hero__sprite"></span>';
+  path.appendChild(hero);
+
+  lcd.append(sky, canopy, trees, ground, hearts, path);
+  bezel.appendChild(lcd);
+  screen.appendChild(bezel);
+
+  const rule = document.createElement("p");
+  rule.className = "howto-rule";
+  rule.textContent =
+    "Guess the top 5 most popular answers before you lose all 3 hearts.";
+
+  landingPanelBody.replaceChildren(screen, rule);
+}
+
+function renderArchivesBody() {
+  const list = document.createElement("ul");
+  list.className = "archives-list";
+  // Newest first so today sits at the top.
+  for (let d = day; d >= 1; d--) {
+    const item = document.createElement("li");
+    item.className = "archives-item";
+
+    if (d === day) {
+      item.classList.add("archives-item--today");
+      const label = document.createElement("span");
+      label.className = "archives-day";
+      label.textContent = `DAY ${d}`;
+      const badge = document.createElement("span");
+      badge.className = "archives-today";
+      badge.textContent = "TODAY";
+      item.append(label, badge);
+    } else {
+      const link = document.createElement("a");
+      link.className = "archives-day";
+      link.href = `?day=${d}`;
+      link.textContent = `DAY ${d}`;
+      item.appendChild(link);
+    }
+
+    list.appendChild(item);
+  }
+  landingPanelBody.replaceChildren(list);
+}
+
 function openPanel(action) {
-  const copy = PANEL_COPY[action];
-  if (!copy) return;
-  landingPanelTitle.textContent = copy.title;
-  landingPanelBody.textContent = copy.body;
+  if (action === "howto") {
+    landingPanelTitle.textContent = "HOW TO PLAY";
+    landingPanel.classList.remove("landing-panel--archives");
+    landingPanel.classList.add("landing-panel--howto");
+    renderHowToBody();
+  } else if (action === "archives") {
+    landingPanelTitle.textContent = "ARCHIVES";
+    landingPanel.classList.remove("landing-panel--howto");
+    landingPanel.classList.add("landing-panel--archives");
+    renderArchivesBody();
+  } else {
+    return;
+  }
   landingPanel.hidden = false;
   landingPanelBack.focus();
 }
@@ -221,6 +328,7 @@ function closePanel() {
 function startGameFromLanding() {
   if (gameStarted) return;
   gameStarted = true;
+  titleStage.dispose();
   landing.hidden = true;
   gameEl.hidden = false;
   helpBtn.hidden = false;
