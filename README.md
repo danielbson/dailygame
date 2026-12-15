@@ -14,7 +14,7 @@ npm test
 
 | Page | What it is |
 |---|---|
-| `/` | The game |
+| `/` | The game (`/?preview=end` shows the end screen with test data) |
 | `/data.html` | Internal: questions, their answers, and the data behind them (admin) |
 | `/backgrounds.html` | Internal: every background at laptop and phone sizes, with its template and image prompt |
 
@@ -36,6 +36,16 @@ A place or group asked of an age group keeps its scene in the era's colors: `{ s
 To try a background on today's puzzle, add `?bg=group-gamers` (or `?bg=place-nyc%2Bera-genz`) to the game's URL. `/backgrounds.html` links each one.
 
 The backgrounds are drawn in code (`visuals/backgrounds/painters/`), from the templates in `visuals/backgrounds/library.js`. A new group gets a template there and a painter. Painters draw only with their template's colors, which lets an era recolor any scene. They keep props to the edges, and a test fails if anything but flat backdrop lands in the middle 50% of the screen, at phone through big-monitor sizes. Anything drawn on top of the background sits in its own box (title, question, answers, survey), so it reads on dark scenes too.
+
+## End screen
+
+When a game ends (all five found, or out of hearts) the board shows what was missed, then the end screen opens: the result, a rank line, every answer found or missed, the player's stats, a share button and a countdown to the next puzzle. It is built from the day's puzzle, so new puzzles need nothing extra. To theme the rank line for a question, give its puzzle `ranks` in `puzzles.js` (by answers found, `1` covering 0); any left out use `DEFAULT_RANKS` in `results.js`, which suit any question.
+
+Stats (played, wins, streaks, answers found per day) live in the browser under `dailygame.stats`. Only today's puzzle counts, and only the first finish of the day; archive days (`?day=N`) don't change them. "Rare drop" and "you beat N% of players" need per-player results from the server, which aren't collected yet, so they are hidden.
+
+**Sharing.** SHARE RESULT sends a spoiler-free text (`COPYCAT Day 1 🍳`, then ⬛/⬜ per answer in rank order with the score, then hearts left ❤️ and lost 🖤, then the link) and a 1080×1080 PNG drawn on the device (`share-image.js`). Where the browser can share files (most phones) both go to the share sheet; elsewhere the text is copied and a SAVE IMAGE link downloads the picture. A puzzle's `emoji` goes after the day; without one there's none. The image's title is the first sentence of the rank line.
+
+To see the end screen without playing, open `/?preview=end` (add `&day=N` for another puzzle). It uses made-up results and saves nothing. The screen itself is `end-screen.js` + `end-screen.css`, the share image is `share-image.js`, and the rules behind them (rank lines, share text, stats) are in `results.js`.
 
 ## Where answers come from
 

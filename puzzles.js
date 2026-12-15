@@ -12,6 +12,11 @@
 // in an era's palette: { scene: "place-nyc", palette: "era-genz" }.
 // Left out, it's the neutral default.
 //
+// End screen: `ranks` themes the line under the result, by answers found
+// (`1` covers 0). Any left out use DEFAULT_RANKS in results.js. The share
+// image uses each line's first sentence as its title. `emoji` goes after the
+// day in the shared result ("COPYCAT Day 1 🍳"). Left out, there's no emoji.
+//
 // Visuals: `scene` picks a composition from visuals/scenes/. Each answer's
 // `model` is a prop-bank id (see visuals/bank/catalog.js). Prefer reusing an
 // existing bank id over inventing a new mesh. Abstract answers (names, etc.)
@@ -26,6 +31,11 @@ export const PUZZLES = [
     scene: "breakfast",
     background: "place-nyc",
     question: "What type of food do New Yorkers eat or drink most for breakfast? (e.g., grits)",
+    emoji: "🍳",
+    ranks: {
+      5: "PERFECT PLATE!",
+      4: "BREAKFAST EXPERT. YOUR PLATE IS NEARLY CLEAN.",
+    },
     answers: [
       {
         label: "Bagels and cream cheese",
@@ -76,6 +86,11 @@ export const PUZZLES = [
     // 70+ in 2026 is mostly boomers (born 1946–56) plus the generation before.
     background: "era-boomer",
     question: "What type of activity do US seniors (70+) most like to do in their free time? (e.g., skateboarding)",
+    emoji: "🧓",
+    ranks: {
+      5: "FULL CALENDAR!",
+      4: "PASTIME EXPERT. ONE HOBBY GOT AWAY.",
+    },
     answers: [
       {
         label: "Gardening",
@@ -125,6 +140,12 @@ export const PUZZLES = [
     scene: "dogs",
     background: "place-texas",
     question: "What are the most popular dog names among Texans?",
+    emoji: "🐶",
+    ranks: {
+      5: "BEST IN SHOW!",
+      4: "TOP DOG. ONE NAME SLIPPED THE LEASH.",
+      1: "RUFF ONE.",
+    },
     answers: [
       { label: "Bella", pct: 31, model: "dog-spaniel" },
       { label: "Max", pct: 24, model: "dog-lab" },
@@ -150,4 +171,9 @@ export function puzzleForToday(now = new Date(), search = "") {
   const sinceLaunch = Math.round((today - LAUNCH) / MS_PER_DAY);
   const day = Math.max(1, override > 0 ? override : sinceLaunch + 1);
   return { day, puzzle: PUZZLES[(day - 1) % PUZZLES.length] };
+}
+
+/** When the next puzzle comes out: the next local midnight, the same day boundary puzzleForToday uses. */
+export function nextPuzzleAt(now = new Date()) {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
 }

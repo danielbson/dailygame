@@ -3,7 +3,9 @@ import { mountBackground } from "./visuals/backgrounds/mount.js";
 import { backgroundFromSearch } from "./visuals/backgrounds/index.js";
 import { mountLives } from "./hearts.js";
 import { createGame, parse, GUESS_SECONDS, MAX_HEARTS } from "./game.js";
-import { puzzleForToday } from "./puzzles.js";
+import { puzzleForToday, nextPuzzleAt } from "./puzzles.js";
+import { mountEndScreen } from "./end-screen.js";
+import { loadStats, recordResult, saveStats } from "./results.js";
 
 const form = document.getElementById("guess-form");
 const input = document.getElementById("guess-input");
@@ -22,8 +24,13 @@ const gameEl = document.getElementById("game");
 const helpBtn = document.querySelector(".icon-btn--help");
 const menuBtn = document.querySelector(".icon-btn--menu");
 
+const params = new URLSearchParams(location.search);
 const { day, puzzle } = puzzleForToday(new Date(), location.search);
 const game = createGame(puzzle);
+// Any day but today (`?day=N` from the archives) leaves stats and streaks alone.
+const isToday = day === puzzleForToday(new Date()).day;
+// Pause between the board settling and the end screen.
+const END_SCREEN_PAUSE_MS = 1400;
 
 document.getElementById("day-label").textContent = `Day ${day}`;
 document.getElementById("landing-day").textContent = `DAY ${day}`;
@@ -94,18 +101,66 @@ function endGame(status) {
   input.disabled = true;
   submit.disabled = true;
   input.placeholder = "Come back tomorrow";
-  // End-of-game result copy is deferred to a later results popup.
+  // The end screen says how it went.
   clearTimeout(toastTimer);
   toast.classList.remove("toast--show");
   toast.textContent = "";
-  if (status === "won") return;
-  // Show what they missed, one after another.
+  const stats = saveResult();
+  // Show what they missed, one after another, then the end screen.
   let delay = 300;
   game.answers.forEach((_, i) => {
     if (game.isFound(i)) return;
     revealAnswer(i, { missed: true, delay });
     delay += 200;
   });
+  setTimeout(() => {
+    showEndScreen({ foundAt: game.isFound, heartsLeft: game.hearts, stats });
+  }, delay + END_SCREEN_PAUSE_MS);
+}
+
+function storage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null; // storage blocked; stats just don't persist
+  }
+}
+
+/** Count today's result once and return the player's stats. */
+function saveResult() {
+  const saved = loadStats(storage());
+  if (!isToday) return saved;
+  const found = game.answers.filter((_, i) => game.isFound(i)).length;
+  const stats = recordResult(saved, { day, found, total: game.answers.length });
+  saveStats(storage(), stats);
+  return stats;
+}
+
+/** Replace the game with the end screen, built from today's puzzle and the result. */
+function showEndScreen({ foundAt, heartsLeft, stats, rareDrop = null, beatPercent = null }) {
+  // Nothing under the end screen needs to keep drawing.
+  stage.dispose();
+  lives.dispose();
+  gameEl.inert = true;
+  landing.inert = true;
+  helpBtn.hidden = true;
+  menuBtn.hidden = true;
+  const screen = mountEndScreen(document.getElementById("stage"), {
+    dayNumber: day,
+    answers: puzzle.answers.map((a, i) => ({ label: a.label, percent: a.pct, found: foundAt(i) })),
+    heartsLeft,
+    maxHearts: MAX_HEARTS,
+    ranks: puzzle.ranks,
+    stats,
+    // Per-player numbers (who found what) need server data we don't collect
+    // yet; the end screen hides these lines while they're null.
+    rareDrop,
+    beatPercent,
+    shareUrl: `${location.origin}${location.pathname}`,
+    emoji: puzzle.emoji,
+    nextPuzzleAt: nextPuzzleAt(new Date()),
+  });
+  screen.focus();
 }
 
 let secondsLeft = GUESS_SECONDS;
@@ -382,5 +437,21 @@ landing.addEventListener("keydown", (event) => {
   }
 });
 
-setSelected(0);
-landingOptions[0].focus();
+// `?preview=end` jumps straight to the end screen with made-up results for
+// the day's puzzle: every answer but the last, 2 hearts left. Nothing is saved.
+if (params.get("preview") === "end") {
+  gameStarted = true;
+  titleStage.dispose();
+  landing.hidden = true;
+  const last = puzzle.answers.at(-1);
+  showEndScreen({
+    foundAt: (i) => i < puzzle.answers.length - 1,
+    heartsLeft: 2,
+    stats: { played: 12, wins: 10, currentStreak: 4, bestStreak: 7 },
+    rareDrop: { label: last.label, percent: 12 },
+    beatPercent: 68,
+  });
+} else {
+  setSelected(0);
+  landingOptions[0].focus();
+}

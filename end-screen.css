@@ -1,0 +1,358 @@
+/* End-of-game screen (end-screen.js). Grayscale "handheld RPG": five colors,
+   square corners, thick borders, Silkscreen. */
+
+.end-screen {
+  --end-paper: #ffffff;
+  --end-ink: #111111;
+  --end-mid: #555555;
+  --end-light: #b8b8b8;
+  --end-on-dark: #dcdcdc;
+  --end-line: 3px solid var(--end-ink);
+  --end-dialog: 6px double var(--end-ink);
+
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background: var(--end-paper);
+  color: var(--end-ink);
+  font-family: "Silkscreen", monospace;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  user-select: text;
+  -webkit-font-smoothing: none;
+}
+
+.end-screen *,
+.end-screen *::before,
+.end-screen *::after {
+  border-radius: 0;
+}
+
+.end-screen__col {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-width: 390px;
+  margin: 0 auto;
+  padding: max(20px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom));
+}
+
+/* :where() keeps this reset weaker than the class rules below. */
+.end-screen :where(h2, h3, p, ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+
+.end-screen svg {
+  display: block;
+}
+
+/* —— 1. Header bar —— */
+.end-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  background: var(--end-ink);
+  color: var(--end-on-dark);
+  font-size: 14px;
+}
+
+.end-bar__name {
+  font-weight: 700;
+}
+
+/* —— Boxes —— */
+.end-box {
+  border: var(--end-dialog);
+}
+
+/* —— 2. Result —— */
+.end-result {
+  padding: 16px;
+}
+
+.end-result__title {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.end-result__rank {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.end-hp {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.end-hp__hearts {
+  display: flex;
+  gap: 4px;
+}
+
+.end-heart path {
+  fill: var(--end-ink);
+}
+
+.end-heart--lost path {
+  fill: var(--end-light);
+  stroke: var(--end-mid);
+  stroke-width: 0.5;
+}
+
+.end-heart svg {
+  overflow: visible;
+}
+
+.end-hp__count {
+  margin-left: auto;
+}
+
+.end-result__more {
+  display: flex;
+  justify-content: flex-end;
+  height: 9px; /* arrow + the 3px it bobs, so nothing shifts */
+  margin-top: 4px;
+}
+
+.end-result__arrow path {
+  fill: var(--end-ink);
+}
+
+.end-result__arrow {
+  animation: end-arrow-bob 0.8s steps(1, end) infinite;
+}
+
+@keyframes end-arrow-bob {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(3px); }
+}
+
+/* —— Section headings —— */
+.end-heading {
+  padding-bottom: 6px;
+  border-bottom: var(--end-line);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* —— 3. Items collected —— */
+.end-items {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  list-style: none;
+}
+
+.end-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 22px;
+}
+
+.end-item__check {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: var(--end-ink);
+}
+
+.end-item--missed .end-item__check {
+  border: var(--end-line);
+  background: var(--end-paper);
+}
+
+.end-item__label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.end-item--missed .end-item__label {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.end-item__tag {
+  flex: none;
+  padding: 1px 5px;
+  background: var(--end-ink);
+  color: var(--end-on-dark);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.end-note {
+  margin-top: 14px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* —— 4. Status —— */
+.end-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.end-stat {
+  display: flex;
+  align-items: center;
+  min-height: 20px;
+}
+
+.end-stat__label {
+  flex: none;
+  width: 80px;
+}
+
+.end-stat__data {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.end-stat__bar {
+  flex: 1;
+  height: 12px;
+  border: var(--end-line);
+  background: var(--end-paper);
+}
+
+.end-stat__fill {
+  display: block;
+  height: 100%;
+  background: var(--end-mid);
+}
+
+.end-stat__value {
+  flex: none;
+  min-width: 3ch;
+  text-align: right;
+}
+
+/* —— 5. Menu —— */
+.end-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+}
+
+.end-menu__btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--end-ink);
+  font: inherit;
+  font-size: 16px;
+  letter-spacing: inherit;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.end-menu__btn--primary {
+  font-weight: 700;
+}
+
+.end-menu__icon {
+  flex: none;
+  width: 8px;
+}
+
+.end-menu__icon path {
+  fill: var(--end-ink);
+}
+
+/* Lines up with the button labels: button padding + icon + gap. */
+.end-menu__save {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 24px;
+  margin: -8px 0 4px 28px;
+  color: var(--end-ink);
+  font-size: 12px;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.end-menu__save[hidden] {
+  display: none;
+}
+
+.end-menu__btn:hover .end-menu__label {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.end-menu__btn:active {
+  transform: translateY(1px);
+}
+
+.end-screen :focus-visible {
+  outline: var(--end-line);
+  outline-offset: 2px;
+}
+
+.end-menu__btn:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Focused by script when the screen opens, so screen readers start here. */
+.end-result__title:focus {
+  outline: none;
+}
+
+/* —— 6. Countdown —— */
+.end-footer {
+  text-align: center;
+  font-size: 14px;
+}
+
+.end-footer__time {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .end-result__arrow {
+    animation: none;
+  }
+
+  .end-menu__btn:active {
+    transform: none;
+  }
+}
