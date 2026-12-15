@@ -31,13 +31,16 @@ function pixelIcon(className, w, h, scale, path) {
 
 const heart = (full) => pixelIcon(`end-heart${full ? "" : " end-heart--lost"}`, 7, 6, 3, HEART_PATH);
 
+/** Copy for browsers without the clipboard API: http pages, older in-app browsers. */
 function copyWithTextarea(text) {
   const area = el("textarea");
   area.value = text;
+  // Read-only so phones don't open the keyboard; 16px so iOS doesn't zoom in.
   area.setAttribute("readonly", "");
-  area.style.cssText = "position:fixed;top:0;left:0;opacity:0;";
+  area.style.cssText = "position:fixed;top:0;left:-9999px;font-size:16px;border:0;padding:0;margin:0;";
   document.body.append(area);
   area.select();
+  area.setSelectionRange(0, text.length); // iOS ignores select() alone
   let ok = false;
   try {
     ok = document.execCommand("copy");
