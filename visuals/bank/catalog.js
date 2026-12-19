@@ -11,7 +11,7 @@
  *
  * Bases
  *   plate          cream breakfast plate          food.js
- *   dog-bed        oval pet cushion + bone        dogs.js
+ *   dog-mat        rectangular pet mat + bone     dogs.js
  *   park-bench     wood + iron bench              seniors.js
  *   black-cat      sitting title mascot           cat.js
  *
@@ -23,11 +23,11 @@
  *   eggs           sunny-side-up pair             food.js
  *
  * Dogs (use for pet-name / breed / pet days)
- *   dog-spaniel    long-ear brown                 dogs.js
- *   dog-lab        tall golden lab                dogs.js
- *   dog-husky      white/gray husky               dogs.js
- *   dog-beagle     tri-color beagle               dogs.js
- *   dog-corgi      short-leg corgi                dogs.js
+ *   dog-maltese    white floor-length coat + bow  dogs.js
+ *   dog-pomeranian orange puffball, big ruff      dogs.js
+ *   dog-shiba      red shiba, curled ring tail    dogs.js
+ *   dog-corgi      long + low, big upright ears   dogs.js
+ *   dog-golden     big golden retriever           dogs.js
  *
  * Seniors / leisure
  *   watering-can   garden can                     seniors.js
@@ -38,8 +38,8 @@
  */
 
 export const PROP_BANK = {
-  bases: ["plate", "dog-bed", "park-bench", "black-cat"],
+  bases: ["plate", "dog-mat", "park-bench", "black-cat"],
   food: ["croissant", "bagel", "coffee", "bec", "eggs"],
-  dogs: ["dog-spaniel", "dog-lab", "dog-husky", "dog-beagle", "dog-corgi"],
+  dogs: ["dog-maltese", "dog-pomeranian", "dog-shiba", "dog-corgi", "dog-golden"],
   leisure: ["watering-can", "book", "tv", "sneakers", "toy-blocks"],
 };

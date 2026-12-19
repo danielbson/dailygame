@@ -1,320 +1,260 @@
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import maxwellUrl from "./assets/maxwell-cat.jpg";
 
 /**
  * Prop bank — title mascot cat.
  * Stable ids: black-cat
  *
- * Prefers a real GLB from image→3D (drop at assets/maxwell-cat.glb).
- * Falls back to the keyed Maxwell photo card if the GLB isn't there yet.
+ * Sitting 3D low-poly black cat built with the same continuous `loft()`
+ * language as the day 3 dogs. Faces +Z, centered for the spinning title stage.
  */
 
-const GLB_URL = new URL("./assets/maxwell-cat.glb", import.meta.url).href;
-
-function clearGroup(group) {
-  while (group.children.length) {
-    const ch = group.children[0];
-    group.remove(ch);
-    ch.traverse?.((obj) => {
-      obj.geometry?.dispose?.();
-      if (obj.material) {
-        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        for (const m of mats) {
-          m.map?.dispose?.();
-          m.dispose?.();
-        }
-      }
-    });
-    ch.geometry?.dispose?.();
-  }
+function mat(color, emissive = color, emissiveIntensity = 0.14) {
+  return new THREE.MeshLambertMaterial({
+    color,
+    emissive,
+    emissiveIntensity,
+    flatShading: true,
+  });
 }
 
-/** Opaque-pixel centroid in UV space (0–1), origin top-left of canvas. */
-function opaqueCentroid(canvas) {
-  const w = canvas.width;
-  const h = canvas.height;
-  const { data } = canvas.getContext("2d").getImageData(0, 0, w, h);
-  let sumX = 0;
-  let sumY = 0;
-  let n = 0;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      if (data[(y * w + x) * 4 + 3] > 16) {
-        sumX += x;
-        sumY += y;
-        n += 1;
-      }
+function add(group, geometry, material, { pos = [0, 0, 0], scale, rot } = {}) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(...pos);
+  if (scale) mesh.scale.set(...scale);
+  if (rot) mesh.rotation.set(...rot);
+  group.add(mesh);
+  return mesh;
+}
+
+const sphere = (r, w = 8, h = 6) => new THREE.SphereGeometry(r, w, h);
+const pointyEar = (r, h) => new THREE.ConeGeometry(r, h, 4);
+
+/** One continuous tapered tube through `nodes` ({ p: [x,y,z], r, sx?, sy? }). */
+function loft(nodes, { radial = 7, steps = 4 } = {}) {
+  const curve = new THREE.CatmullRomCurve3(
+    nodes.map((n) => new THREE.Vector3(...n.p)),
+    false,
+    "centripetal"
+  );
+  const rings = (nodes.length - 1) * steps + 1;
+  const cols = radial + 1;
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+  const side = new THREE.Vector3();
+  const across = new THREE.Vector3();
+  const X = new THREE.Vector3(1, 0, 0);
+
+  for (let i = 0; i < rings; i++) {
+    const t = i / (rings - 1);
+    const seg = Math.min(nodes.length - 2, Math.floor(t * (nodes.length - 1)));
+    const f = t * (nodes.length - 1) - seg;
+    const a = nodes[seg];
+    const b = nodes[seg + 1];
+    const lerp = (key, fallback) =>
+      THREE.MathUtils.lerp(a[key] ?? fallback, b[key] ?? fallback, f);
+    const r = lerp("r", 0.05);
+    const sx = lerp("sx", 1);
+    const sy = lerp("sy", 1);
+
+    const p = curve.getPoint(t);
+    const tangent = curve.getTangent(t);
+    side.copy(X).addScaledVector(tangent, -X.dot(tangent)).normalize();
+    across.crossVectors(tangent, side);
+    for (let j = 0; j < cols; j++) {
+      const u = j / radial;
+      const ang = u * Math.PI * 2;
+      const c = Math.cos(ang) * r * sx;
+      const s = Math.sin(ang) * r * sy;
+      positions.push(
+        p.x + side.x * c + across.x * s,
+        p.y + side.y * c + across.y * s,
+        p.z + side.z * c + across.z * s
+      );
+      uvs.push(u, t);
     }
   }
-  if (!n) return { u: 0.5, v: 0.5 };
-  return { u: sumX / n / w, v: sumY / n / h };
-}
 
-/**
- * Scale to a target height and center in the stage.
- * Uses opaque-pixel mass (not AABB) so a big-headed cat isn't optically high,
- * and does NOT ground to y=0 (that left empty space under the feet).
- */
-function centerInView(group, canvas) {
-  group.position.set(0, 0, 0);
-  group.rotation.set(0, 0, 0);
-  group.scale.set(1, 1, 1);
-  group.updateMatrixWorld(true);
-
-  const box = new THREE.Box3().setFromObject(group);
-  const size = box.getSize(new THREE.Vector3());
-  const targetH = 1.7;
-  const s = targetH / Math.max(size.y, 0.001);
-  group.scale.setScalar(s);
-
-  group.updateMatrixWorld(true);
-  box.setFromObject(group);
-  const center = box.getCenter(new THREE.Vector3());
-
-  // AABB center first
-  group.position.x -= center.x;
-  group.position.y -= center.y;
-  group.position.z -= center.z;
-
-  // Then nudge so the opaque visual mass sits on the crosshair
-  if (canvas) {
-    const { u, v } = opaqueCentroid(canvas);
-    // v=0 at top of image; plane local Y goes up, so image-top = +height/2
-    const massLocalY = size.y * s * (0.5 - v);
-    const massLocalX = size.x * s * (u - 0.5);
-    group.position.x -= massLocalX;
-    group.position.y -= massLocalY;
+  for (let i = 0; i < rings - 1; i++) {
+    for (let j = 0; j < radial; j++) {
+      const a = i * cols + j;
+      const b = a + 1;
+      const c = a + cols;
+      const d = b + cols;
+      indices.push(a, b, c, b, d, c);
+    }
   }
+
+  const start = curve.getPoint(0);
+  const end = curve.getPoint(1);
+  const startIdx = positions.length / 3;
+  positions.push(start.x, start.y, start.z, end.x, end.y, end.z);
+  uvs.push(0.5, 0, 0.5, 1);
+  const last = (rings - 1) * cols;
+  for (let j = 0; j < radial; j++) {
+    indices.push(startIdx, j + 1, j);
+    indices.push(startIdx + 1, last + j, last + j + 1);
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
-function keyWhiteBackground(img) {
-  const w = img.naturalWidth || img.width;
-  const h = img.naturalHeight || img.height;
+/** Paint big golden cat eyes directly onto the head polygon's UV map (no separate eye meshes). */
+function createCatFaceMat() {
   const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  ctx.drawImage(img, 0, 0);
-  const imageData = ctx.getImageData(0, 0, w, h);
-  const { data } = imageData;
+  canvas.width = 128;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#282832";
+  ctx.fillRect(0, 0, 128, 64);
 
-  const idx = (x, y) => (y * w + x) * 4;
-  const isWhite = (i) => data[i] > 230 && data[i + 1] > 230 && data[i + 2] > 230;
+  // On the vertical head loft, +Z (front center) is u = 0.75 (x = 96), eye height v ≈ 0.52 (y ≈ 31).
+  for (const dx of [-10, 10]) {
+    const cx = 96 + dx;
+    const cy = 31;
+    ctx.fillStyle = "#f0c040";
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 5.2, 6.2, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-  const seen = new Uint8Array(w * h);
-  const stack = [];
-  const push = (x, y) => {
-    if (x < 0 || y < 0 || x >= w || y >= h) return;
-    const p = y * w + x;
-    if (seen[p] || !isWhite(idx(x, y))) return;
-    seen[p] = 1;
-    stack.push(p);
-  };
-
-  for (let x = 0; x < w; x++) {
-    push(x, 0);
-    push(x, h - 1);
-  }
-  for (let y = 0; y < h; y++) {
-    push(0, y);
-    push(w - 1, y);
+    ctx.fillStyle = "#111116";
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 1.9, 5.2, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
 
-  while (stack.length) {
-    const p = stack.pop();
-    const x = p % w;
-    const y = (p / w) | 0;
-    data[p * 4 + 3] = 0;
-    push(x + 1, y);
-    push(x - 1, y);
-    push(x, y + 1);
-    push(x, y - 1);
-  }
-
-  for (let y = 1; y < h - 1; y++) {
-    for (let x = 1; x < w - 1; x++) {
-      const i = idx(x, y);
-      if (data[i + 3] === 0) continue;
-      if (data[i] > 210 && data[i + 1] > 210 && data[i + 2] > 210) {
-        for (const [dx, dy] of [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1],
-        ]) {
-          if (data[idx(x + dx, y + dy) + 3] === 0) {
-            data[i + 3] = 0;
-            break;
-          }
-        }
-      }
-    }
-  }
-
-  // Only strip soft ground-shadow in the bottom band — never the lit forehead.
-  const shadowBand = Math.floor(h * 0.78);
-  for (let y = shadowBand; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const i = idx(x, y);
-      if (data[i + 3] === 0) continue;
-      const r = data[i];
-      const g = data[i + 1];
-      const b = data[i + 2];
-      const lum = (r + g + b) / 3;
-      const chroma = Math.max(r, g, b) - Math.min(r, g, b);
-      // Soft gray blob under feet — not solid fur, not beige eyes
-      if (lum > 40 && lum < 200 && chroma < 25) data[i + 3] = 0;
-    }
-  }
-
-  ctx.putImageData(imageData, 0, 0);
-  return cropToOpaque(canvas, 4);
-}
-
-/** Trim transparent padding so the plane tightly fits the cat. */
-function cropToOpaque(src, pad = 4) {
-  const w = src.width;
-  const h = src.height;
-  const { data } = src.getContext("2d").getImageData(0, 0, w, h);
-  let minX = w;
-  let minY = h;
-  let maxX = -1;
-  let maxY = -1;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      if (data[(y * w + x) * 4 + 3] > 16) {
-        if (x < minX) minX = x;
-        if (y < minY) minY = y;
-        if (x > maxX) maxX = x;
-        if (y > maxY) maxY = y;
-      }
-    }
-  }
-  if (maxX < minX) return src;
-
-  minX = Math.max(0, minX - pad);
-  minY = Math.max(0, minY - pad);
-  maxX = Math.min(w - 1, maxX + pad);
-  maxY = Math.min(h - 1, maxY + pad);
-
-  const cw = maxX - minX + 1;
-  const ch = maxY - minY + 1;
-  const out = document.createElement("canvas");
-  out.width = cw;
-  out.height = ch;
-  out.getContext("2d").drawImage(src, minX, minY, cw, ch, 0, 0, cw, ch);
-  return out;
-}
-
-function mountPhotoCard(group, img) {
-  const canvas = keyWhiteBackground(img);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.minFilter = THREE.LinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-
-  const aspect = canvas.width / canvas.height;
-  const height = 1.7;
-  const width = height * aspect;
-
-  clearGroup(group);
-
-  const mat = new THREE.MeshBasicMaterial({
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  return new THREE.MeshLambertMaterial({
     map: tex,
-    transparent: true,
-    alphaTest: 0.2,
-    side: THREE.DoubleSide,
-    toneMapped: false,
-  });
-
-  const front = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
-  front.position.z = 0.07;
-  group.add(front);
-
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat.clone());
-  back.position.z = -0.07;
-  back.rotation.y = Math.PI;
-  group.add(back);
-
-  centerInView(group, canvas);
-}
-
-function mountGlb(group, scene) {
-  clearGroup(group);
-
-  scene.traverse((obj) => {
-    if (!obj.isMesh) return;
-    obj.castShadow = false;
-    obj.receiveShadow = false;
-    if (!obj.material) return;
-    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-    for (const m of mats) {
-      if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
-    }
-  });
-
-  group.add(scene);
-  centerInView(group, null);
-}
-
-function loadGlb(group) {
-  return new Promise((resolve) => {
-    const loader = new GLTFLoader();
-    loader.load(
-      GLB_URL,
-      (gltf) => {
-        mountGlb(group, gltf.scene);
-        resolve(true);
-      },
-      undefined,
-      () => resolve(false)
-    );
+    emissive: 0x1c1c26,
+    emissiveIntensity: 0.16,
+    flatShading: true,
   });
 }
 
-function loadPhotoFallback(group) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.decoding = "async";
-    img.onload = () => {
-      mountPhotoCard(group, img);
-      resolve(true);
-    };
-    img.onerror = () => resolve(false);
-    img.src = maxwellUrl;
-  });
-}
-
-/**
- * Title mascot: GLB character if present, else photo card.
- * Drop your Meshy (etc.) export at:
- *   visuals/bank/assets/maxwell-cat.glb
- */
+/** Sitting 3D black cat mascot for the title screen. */
 export function createBlackCat() {
   const cat = new THREE.Group();
-  let resolveReady = null;
-  cat.userData.ready = new Promise((resolve) => {
-    resolveReady = resolve;
-  });
+  // Charcoal-black so flat-shaded facets read clearly instead of turning into a flat silhouette.
+  const fur = mat(0x282832, 0x1c1c26, 0.16);
+  const deep = mat(0x1b1b24, 0x12121a, 0.1);
+  const cream = mat(0xf6f2ea, 0xe8e2d8, 0.18);
+  const pink = mat(0xe890a4, 0xd07088, 0.18);
 
-  const stub = new THREE.Mesh(
-    new THREE.BoxGeometry(0.9, 1.35, 0.4),
-    new THREE.MeshLambertMaterial({ color: 0x0e0e12, flatShading: true })
+  // Chubby seated blob body: wide base tapering inward toward the neck like the head.
+  add(
+    cat,
+    loft([
+      { p: [0, 0.03, -0.06], r: 0.16, sx: 1.14 },
+      { p: [0, 0.13, -0.05], r: 0.17, sx: 1.08 },
+      { p: [0, 0.24, -0.01], r: 0.14, sx: 0.95 },
+      { p: [0, 0.34, 0.04], r: 0.112, sx: 0.88 },
+      { p: [0, 0.41, 0.06], r: 0.088, sx: 0.86 },
+    ]),
+    fur
   );
-  stub.position.y = 0.68;
-  cat.add(stub);
+  // White chest tuft.
+  add(cat, sphere(0.072, 7, 5), cream, { pos: [0, 0.3, 0.135], scale: [0.95, 1.05, 0.58] });
 
-  (async () => {
-    const gotGlb = await loadGlb(cat);
-    if (!gotGlb) {
-      console.info(
-        "[cat] No maxwell-cat.glb yet — using photo card. Drop a GLB at visuals/bank/assets/maxwell-cat.glb"
-      );
-      await loadPhotoFallback(cat);
-    }
-    resolveReady?.();
-  })();
+  // Straight vertical front legs planted together + chubby tucked haunches.
+  for (const sideX of [-1, 1]) {
+    const lx = sideX * 0.058;
+    add(
+      cat,
+      loft([
+        { p: [lx, 0.32, 0.11], r: 0.048 },
+        { p: [lx, 0.19, 0.12], r: 0.04 },
+        { p: [lx, 0.08, 0.125], r: 0.035 },
+        { p: [lx, 0.03, 0.128], r: 0.033 },
+      ]),
+      fur
+    );
+    add(cat, sphere(0.038, 6, 4), cream, {
+      pos: [lx, 0.024, 0.148],
+      scale: [1.05, 0.62, 1.25],
+    });
 
+    // Folded chubby haunch + paw beside the rump.
+    add(
+      cat,
+      loft([
+        { p: [lx * 0.75, 0.19, -0.1], r: 0.105 },
+        { p: [sideX * 0.155, 0.11, -0.04], r: 0.085 },
+        { p: [sideX * 0.14, 0.045, 0.04], r: 0.044 },
+      ]),
+      deep
+    );
+    add(cat, sphere(0.04, 6, 4), cream, {
+      pos: [sideX * 0.14, 0.024, 0.065],
+      scale: [1.1, 0.62, 1.25],
+    });
+  }
+
+  // Pear/onigiri-shaped head with eyes painted directly onto the head polygon.
+  add(
+    cat,
+    loft(
+      [
+        { p: [0, 0.38, 0.08], r: 0.11, sx: 1.15, sy: 0.9 },
+        { p: [0, 0.46, 0.08], r: 0.21, sx: 1.16, sy: 0.95 },
+        { p: [0, 0.56, 0.08], r: 0.19, sx: 1.08, sy: 0.94 },
+        { p: [0, 0.65, 0.08], r: 0.145, sx: 1.0, sy: 0.9 },
+        { p: [0, 0.71, 0.08], r: 0.06, sx: 0.95, sy: 0.85 },
+      ],
+      { radial: 10, steps: 4 }
+    ),
+    createCatFaceMat()
+  );
+  add(cat, sphere(0.06, 7, 5), fur, { pos: [0, 0.485, 0.25], scale: [1.2, 0.75, 0.82] });
+  add(cat, sphere(0.022, 6, 5), pink, { pos: [0, 0.5, 0.292], scale: [1.15, 0.75, 0.8] });
+
+  // Big, tall pointy ears relative to the head, still flush with the cheek/temple slope.
+  for (const sideX of [-1, 1]) {
+    add(cat, pointyEar(0.11, 0.38), fur, {
+      pos: [sideX * 0.1, 0.74, 0.08],
+      rot: [0.02, 0, sideX * 0.04],
+    });
+    add(cat, pointyEar(0.056, 0.2), pink, {
+      pos: [sideX * 0.1, 0.75, 0.125],
+      rot: [0.02, 0, sideX * 0.04],
+    });
+  }
+
+  // Slender curled tail pivoted at the lower back so it sways gently.
+  const tailPivot = new THREE.Group();
+  tailPivot.position.set(0, 0.07, -0.14);
+  add(
+    tailPivot,
+    loft([
+      { p: [0, 0, 0], r: 0.042 },
+      { p: [0.13, 0, -0.1], r: 0.038 },
+      { p: [0.25, 0.07, -0.04], r: 0.032 },
+      { p: [0.28, 0.2, 0.05], r: 0.028 },
+      { p: [0.24, 0.3, 0.08], r: 0.022 },
+    ]),
+    fur
+  );
+  cat.add(tailPivot);
+
+  cat.userData.update = (frame) => {
+    tailPivot.rotation.y = Math.sin(frame * 0.055) * 0.55;
+    tailPivot.rotation.z = Math.sin(frame * 0.055 - 0.8) * 0.32;
+  };
+
+  // Center meshes inside an inner group so scaling `cat` in title.js stays centered.
+  const box = new THREE.Box3().setFromObject(cat);
+  const center = box.getCenter(new THREE.Vector3());
+  const centered = new THREE.Group();
+  while (cat.children.length) centered.add(cat.children[0]);
+  centered.position.sub(center);
+  cat.add(centered);
   return cat;
 }

@@ -183,6 +183,7 @@ export function mountStage(container, sceneId, options = {}) {
   const tick = () => {
     frame += 1;
     spin.rotation.y += 0.01;
+    base?.userData?.update?.(frame);
     // Behind props (e.g. coffee) rotate on their local Y, staying put.
     if (hasBehind) {
       for (const item of behindList) item.rotation.y += 0.014;

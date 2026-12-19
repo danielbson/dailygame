@@ -13,11 +13,11 @@
   position: absolute;
   inset: 0;
   z-index: 50;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  background: var(--end-paper);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: rgba(17, 17, 17, 0.55);
   color: var(--end-ink);
   font-family: "Silkscreen", monospace;
   font-size: 14px;
@@ -29,6 +29,19 @@
   -webkit-font-smoothing: none;
 }
 
+.end-screen__dialog {
+  width: 100%;
+  max-width: 410px;
+  max-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background: var(--end-paper);
+  border: 4px solid var(--end-ink);
+  box-shadow: 6px 6px 0 var(--end-ink);
+}
+
 .end-screen *,
 .end-screen *::before,
 .end-screen *::after {
@@ -38,10 +51,8 @@
 .end-screen__col {
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  max-width: 390px;
-  margin: 0 auto;
-  padding: max(20px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom));
+  gap: 20px;
+  padding: 18px 18px 22px;
 }
 
 /* :where() keeps this reset weaker than the class rules below. */
@@ -68,6 +79,39 @@
 
 .end-bar__name {
   font-weight: 700;
+}
+
+.end-bar__right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.end-bar__close {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid var(--end-on-dark);
+  background: transparent;
+  color: var(--end-on-dark);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.end-bar__close:hover {
+  background: var(--end-on-dark);
+  color: var(--end-ink);
+}
+
+.end-bar__close:active {
+  transform: translateY(1px);
 }
 
 /* —— Boxes —— */
@@ -107,13 +151,15 @@
 }
 
 .end-heart path {
-  fill: var(--end-ink);
+  fill: var(--end-paper);
+  stroke: var(--end-ink);
+  stroke-width: 0.65;
 }
 
 .end-heart--lost path {
-  fill: var(--end-light);
-  stroke: var(--end-mid);
-  stroke-width: 0.5;
+  fill: var(--end-ink);
+  stroke: var(--end-ink);
+  stroke-width: 0.65;
 }
 
 .end-heart svg {

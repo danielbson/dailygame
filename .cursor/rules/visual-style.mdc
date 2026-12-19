@@ -1,0 +1,51 @@
+---
+description: COPYCAT center visual style. Apply whenever creating or changing 3D props, scenes, or puzzle visuals.
+globs: visuals/**/*.js,puzzles.js
+alwaysApply: false
+---
+
+# COPYCAT visual style
+
+Written from the owner's feedback and the existing day 1–3 visuals. If something here conflicts with a newer instruction, follow the newer one and update this file.
+
+## Look
+- Low-poly and chunky. Most props use `MeshLambertMaterial` with `flatShading: true` and low segment counts (6–14). Faceted is the goal, not smooth high-poly.
+- Warm, muted, storybook palette: creams, terracotta, honey and tan browns, soft whites. Dark accents only for eyes, noses, outlines and iron.
+- Shown through the pixelated stage (`visuals/stage.js`, `pixelScale` ~3.2). Shapes must read at phone size, so keep silhouettes bold and skip tiny details.
+- Each item is distinct by silhouette, not just recolored.
+
+## References in this repo
+- **Day 1, breakfast** (`visuals/bank/food.js`, `visuals/scenes/breakfast.js`)
+  - Cream plate as a stacked-cylinder pedestal with a raised lip. Plate is the scene base; food sits on it.
+  - Croissant: a row of overlapping spheres along a curve, with a bake gradient from golden to toasted and lighter crease bands. Smooth-shaded on purpose.
+  - Bagel: one continuous torus plus one extruded annulus for the cream cheese, with a wave displacement so it looks spread, not stuck on.
+  - Coffee: a lathe-built open cup with a dark brew disc, foam blobs and a tube handle.
+  - Bacon-egg-cheese: stacked flattened spheres for the biscuit halves, scalloped nubs on the rim, and small boxes for the fillings in the gap.
+  - Eggs: overlapping flattened spheres for the white and small spheres for the yolk.
+  - Scale 1.2–1.95 on the plate. A "behind" item (coffee) sits just past the plate rim and is drawn under it.
+- **Day 2, seniors** (`visuals/bank/seniors.js`, `visuals/scenes/seniors.js`)
+  - Park bench: separate planks with visible gaps, slatted back, iron frame, bolt heads. Built from boxes, with the base grounded at y=0 and centered.
+  - Watering can, books, TV, sneakers and toy blocks are simple, readable, color-blocked props. Sneakers are rounded sphere-built forms with contrasting toe caps and laces.
+  - Toy blocks use several bright colors in stacked towers.
+- **Day 3, dogs** (`visuals/bank/dogs.js`, `visuals/scenes/dogs.js`)
+  - Rectangular pet mat: cream panel, terracotta piping, paw prints, a bone toy.
+  - Five breeds with distinct silhouettes. Bodies and legs use the `loft()` helper: one continuous tapered tube per torso, neck, leg, tail and muzzle.
+
+## Organic bodies (animals)
+- Animal bodies must read as one form. Use `loft()` for torsos, necks, legs, tails and muzzles. Don't stick sphere blobs to the ends of tubes.
+- Limbs grow out of the body. The top of each leg sits inside the torso, tapers down, and has a visible joint (knee or hock).
+- Food and furniture are a different case: overlapping primitives are the house style there (see day 1 and 2).
+- Vary proportions per breed: long and low, compact, tall and deep-chested.
+
+## Composition
+- Props are grouped around the base as one arrangement. Overlap is fine when it's the natural pose of a group.
+- Items can sit partly past the base edge when it makes the group feel full. Keep them on the floor and inside the camera fit.
+- Stand every prop on its surface (`DOG_MAT_TOP_Y` for the mat, `PARK_BENCH_SEAT_Y` for the bench, the plate top for food) so nothing floats or sinks.
+- Reuse prop-bank ids before making new ones (`visuals/bank/catalog.js`). Abstract answers (names, feelings) map to the closest tangible stand-in.
+- Give a scene's `fitRoots` every item that can extend past the base, so the camera frames the whole group.
+
+## Verification before reporting done
+- Render the scene in a headless browser (Playwright, `pixelScale` 1 and 3.2) from the default angle and from the side (`viewDir` like `[1, 0.25, 0.15]`).
+- Check each item alone and the full group. Look for floating parts, clipping, overlaps that hide a whole item, and anything outside the frame.
+- Run `npm test`. It must stay at 49 passing.
+- Delete temporary preview files and stop the dev server before finishing.

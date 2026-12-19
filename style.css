@@ -1,12 +1,11 @@
 :root {
   --bg: #ffffff;
-  --border: #1a1418;
-  --text: #1a1418;
-  --muted: #7a7376;
-  --accent-box: #1a1418;
-  --accent-ink: #ffffff;
-  --radius: 4px;
-  --content-max: 760px;
+  --border: #111111;
+  --text: #111111;
+  --muted: #555555;
+  --accent-box: #111111;
+  --accent-ink: #dcdcdc;
+  --radius: 0px;
   /*
    * Reference frame ≈ laptop / typical desktop.
    * --ui-scale = viewport / frame, clamped:
@@ -16,37 +15,38 @@
    * Width floor is softer so narrow phones aren’t crushed; height leads.
    * Plate min-height stays viewport-based, not multiplied by --ui-scale.
    */
-  --design-h: 1050px;
-  --design-w: 1150px;
+  --design-h: 820px;
+  --design-w: 1000px;
   --ui-scale: clamp(
-    0.84,
+    0.8,
     min(100dvh / var(--design-h), 100dvw / var(--design-w)),
-    1.3
+    1.85
   );
-  /* Same thin stroke on landing + in-game containers (question, answers, input, etc.) */
-  --stroke: 2px;
+  --content-max: min(92vw, calc(760px * max(1, var(--ui-scale))));
+  /* Match end-screen / landing RPG double-border containers */
+  --stroke: 3px;
+  --box-border: 6px double var(--border);
   --page-pad-x: clamp(calc(12px * var(--ui-scale)), 2.5vw, 28px);
   --page-pad-y: clamp(calc(5px * var(--ui-scale)), 0.9vh, 10px);
   /* Between original (52/22) and the too-small pass (42/18) */
-  --control: calc(48px * var(--ui-scale));
-  --ui-font: calc(21px * var(--ui-scale));
-  --ui-pad-y: calc(12px * var(--ui-scale));
-  --ui-pad-x: calc(14px * var(--ui-scale));
-  --title-font: calc(25px * var(--ui-scale));
-  --day-font: calc(19px * var(--ui-scale));
+  --control: calc(52px * var(--ui-scale));
+  --ui-font: calc(16px * var(--ui-scale));
+  --ui-pad-y: calc(10px * var(--ui-scale));
+  --ui-pad-x: calc(12px * var(--ui-scale));
+  --title-font: calc(28px * var(--ui-scale));
+  --day-font: calc(16px * var(--ui-scale));
   --submit-icon: calc(20px * var(--ui-scale));
   --heart-size: calc(58px * var(--ui-scale));
   --hearts-row: calc(64px * var(--ui-scale));
   --hearts-gap: calc(10px * var(--ui-scale));
-  --answer-gap: calc(6px * var(--ui-scale));
+  --answer-gap: calc(5px * var(--ui-scale));
   --row-gap: calc(8px * var(--ui-scale));
-  --pct-w: calc(50px * var(--ui-scale));
+  --pct-w: calc(68px * var(--ui-scale));
   /* Shared rhythm: title↔question, hearts↔answers */
-  --section-gap: calc(10px * var(--ui-scale));
+  --section-gap: calc(7px * var(--ui-scale));
   /* Extra lift between answer grid and the guess field */
-  --guess-gap: calc(18px * var(--ui-scale));
-  /* Optical vertical nudge for VT323 metrics */
-  --text-nudge: 0.08em;
+  --guess-gap: calc(10px * var(--ui-scale));
+  --text-nudge: 0em;
   /* Center visual claims a larger, scale-independent share of the viewport */
   --plate-min: clamp(260px, 52dvh, 600px);
 }
@@ -64,9 +64,10 @@ body {
   overflow: hidden;
   background: var(--bg);
   color: var(--text);
-  font-family: "VT323", "Courier New", monospace;
-  letter-spacing: 0.035em;
-  -webkit-font-smoothing: antialiased;
+  font-family: "Silkscreen", monospace;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  -webkit-font-smoothing: none;
 }
 
 .stage {
@@ -126,7 +127,7 @@ body {
   width: var(--control);
   height: var(--control);
   padding: 0;
-  border: var(--stroke) solid var(--border);
+  border: var(--box-border);
   background: var(--accent-box);
   color: var(--accent-ink);
   cursor: pointer;
@@ -187,11 +188,11 @@ body {
 
 .game-title {
   margin: 0;
-  font-family: "Press Start 2P", "Courier New", monospace;
-  font-size: calc(var(--title-font) * 0.85);
-  font-weight: 400;
+  font-family: "Silkscreen", monospace;
+  font-size: var(--title-font);
+  font-weight: 700;
   letter-spacing: 0.04em;
-  line-height: 1.35;
+  line-height: 1.25;
   color: var(--text);
   /* Thick white outline so the title reads over busy backgrounds */
   -webkit-text-stroke: max(3px, calc(4px * var(--ui-scale))) #ffffff;
@@ -202,7 +203,7 @@ body {
   margin: calc(4px * var(--ui-scale)) 0 0;
   font-size: var(--day-font);
   font-weight: 400;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
   color: var(--text);
   -webkit-text-stroke: max(2.5px, calc(3.25px * var(--ui-scale))) #ffffff;
   paint-order: stroke fill;
@@ -218,9 +219,9 @@ body {
   /* One control-row tall by default; grows to 2 lines max on small screens */
   min-height: var(--control);
   height: auto;
-  max-height: calc(var(--ui-font) * 2.3 + 16px * var(--ui-scale));
+  max-height: calc(var(--ui-font) * 2.8 + 20px * var(--ui-scale));
   padding: calc(6px * var(--ui-scale)) var(--ui-pad-x);
-  border: var(--stroke) solid var(--border);
+  border: var(--box-border);
   background: var(--bg);
   border-radius: 0;
   flex-shrink: 0;
@@ -357,7 +358,7 @@ body {
   min-height: var(--control);
   min-width: 0;
   padding: 0;
-  border: var(--stroke) solid var(--border);
+  border: var(--box-border);
   background: var(--bg);
   color: var(--text);
   font-family: inherit;
@@ -373,9 +374,9 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--text-nudge) var(--ui-pad-x) 0;
+  padding: 0 var(--ui-pad-x);
   text-align: center;
-  line-height: 1;
+  line-height: 1.1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -386,17 +387,14 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  /* Bleed under the parent border so no hairline shows at the edges */
-  margin: calc(-1 * var(--stroke));
-  margin-left: 0;
-  padding: calc(var(--stroke) + var(--text-nudge)) var(--stroke) var(--stroke) 0;
+  padding: 0;
   background: var(--accent-box);
   color: var(--accent-ink);
   font-family: inherit;
   font-size: var(--ui-font);
   font-weight: 400;
   line-height: 1;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   border-left: var(--stroke) solid var(--border);
   box-sizing: border-box;
 }
@@ -483,16 +481,20 @@ body {
   min-height: var(--control);
 }
 
+.guess[hidden] {
+  display: none;
+}
+
 .guess-timer {
   display: grid;
   place-items: center;
-  border: var(--stroke) solid var(--border);
+  border: var(--box-border);
   background: var(--bg);
   font-family: inherit;
-  font-size: calc(var(--ui-font) * 1.35);
-  font-weight: 400;
+  font-size: var(--ui-font);
+  font-weight: 700;
   line-height: 1;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   text-align: center;
   border-radius: 0;
   font-variant-numeric: tabular-nums;
@@ -502,14 +504,15 @@ body {
   width: 100%;
   min-width: 0;
   height: 100%;
-  padding: var(--text-nudge) var(--ui-pad-x) 0;
-  border: var(--stroke) solid var(--border);
+  padding: 0 var(--ui-pad-x);
+  border: var(--box-border);
   background: var(--bg);
   color: var(--text);
   font-family: inherit;
   font-size: var(--ui-font);
   font-weight: 400;
   line-height: 1;
+  text-transform: uppercase;
   outline: none;
   appearance: none;
   border-radius: 0;
@@ -527,7 +530,7 @@ body {
 .submit-btn {
   display: grid;
   place-items: center;
-  border: var(--stroke) solid var(--border);
+  border: var(--box-border);
   background: var(--bg);
   color: var(--text);
   cursor: pointer;
@@ -545,6 +548,37 @@ body {
 .submit-btn:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+.results-btn {
+  width: 100%;
+  min-height: var(--control);
+  padding: 0 var(--ui-pad-x);
+  border: var(--box-border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--ui-font);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  cursor: pointer;
+  appearance: none;
+  border-radius: 0;
+  flex-shrink: 0;
+}
+
+.results-btn[hidden] {
+  display: none;
+}
+
+.results-btn:hover {
+  background: var(--border);
+  color: var(--bg);
+}
+
+.results-btn:active {
+  transform: translateY(1px);
 }
 
 .guess--shake .guess-input {
@@ -646,12 +680,11 @@ body {
 
 .landing__visual {
   position: relative;
-  width: min(100%, 520px);
-  /* Tall enough for the cat; margins to title/menu stay even via flex gap */
-  height: clamp(240px, 34dvh, 380px);
-  margin: clamp(6px, 1.2vh, 12px) 0;
+  width: min(100%, 440px);
+  height: clamp(230px, 32dvh, 330px);
+  margin: clamp(16px, 2.5vh, 24px) 0;
   flex-shrink: 1;
-  min-height: 200px;
+  min-height: 190px;
   overflow: hidden;
 }
 
@@ -665,80 +698,83 @@ body {
 }
 
 .landing__menu {
-  width: min(100%, 300px);
+  width: min(100%, 320px);
   margin-top: 0;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 4px;
-  padding: clamp(12px, 2.2vh, 16px) clamp(14px, 3vw, 20px);
-  border: var(--stroke) solid var(--landing-menu-line);
+  padding: 10px;
+  border: 6px double #111111;
+  border-radius: 0;
   background: #ffffff;
 }
 
 .landing__option,
 .landing-panel__back {
   position: relative;
-  display: grid;
+  display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   width: 100%;
+  min-height: 48px;
   margin: 0;
-  padding: 4px 2px;
+  padding: 0 8px;
   border: 0;
+  border-radius: 0;
   background: transparent;
-  color: var(--landing-ink);
-  font-family: "VT323", "Courier New", monospace;
-  /* Match in-game question / answer size */
-  font-size: calc(var(--ui-font) * 1.1);
-  letter-spacing: 0.035em;
+  color: #111111;
+  font-family: "Silkscreen", monospace;
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-align: left;
   text-transform: uppercase;
   cursor: pointer;
   appearance: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.landing__option {
-  grid-template-columns: 1fr auto 1fr;
-  text-align: center;
+.landing__option.is-selected {
+  font-weight: 700;
 }
 
-.landing__option .landing__cursor {
-  grid-column: 1;
-  justify-self: end;
+.landing__option:hover .landing__label,
+.landing-panel__back:hover span:last-child {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 
-.landing__option .landing__label {
-  grid-column: 2;
-}
-
-.landing-panel__back {
-  grid-template-columns: 1.2em 1fr;
-  text-align: left;
-}
-
-.landing__option:hover,
 .landing__option:focus-visible,
-.landing-panel__back:hover,
 .landing-panel__back:focus-visible {
-  outline: none;
-  background: rgba(26, 20, 24, 0.06);
+  outline: 3px solid #111111;
+  outline-offset: -3px;
+}
+
+.landing__option:active,
+.landing-panel__back:active {
+  transform: translateY(1px);
 }
 
 .landing__cursor {
-  width: 12px;
-  height: 18px;
-  justify-self: end;
+  display: none;
+  flex: none;
+  width: 8px;
+  height: 14px;
   opacity: 0;
-  background-color: var(--landing-ink);
-  /* 5x9 NES-style caret; mask keeps hard pixel edges */
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 9'%3E%3Crect x='0' y='0' width='1' height='9'/%3E%3Crect x='1' y='1' width='1' height='7'/%3E%3Crect x='2' y='2' width='1' height='5'/%3E%3Crect x='3' y='3' width='1' height='3'/%3E%3Crect x='4' y='4' width='1' height='1'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 9'%3E%3Crect x='0' y='0' width='1' height='9'/%3E%3Crect x='1' y='1' width='1' height='7'/%3E%3Crect x='2' y='2' width='1' height='5'/%3E%3Crect x='3' y='3' width='1' height='3'/%3E%3Crect x='4' y='4' width='1' height='1'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  background-color: #111111;
+  /* 4x7 crisp pixel caret matching end-screen menu */
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 7'%3E%3Cpath d='M0 0h1v7h-1zM1 1h1v5h-1zM2 2h1v3h-1zM3 3h1v1h-1z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 7'%3E%3Cpath d='M0 0h1v7h-1zM1 1h1v5h-1zM2 2h1v3h-1zM3 3h1v1h-1z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
 
 .landing__option.is-selected .landing__cursor,
-.landing-panel__back .landing__cursor {
+.landing-panel__back.is-selected .landing__cursor,
+.archives-item.is-selected .landing__cursor {
+  display: block;
   opacity: 1;
   animation: landing-cursor 0.9s steps(2, end) infinite;
 }
@@ -758,58 +794,66 @@ body {
   z-index: 2;
   display: grid;
   place-items: center;
-  padding: 24px;
-  background: rgba(255, 255, 255, 0.92);
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: rgba(17, 17, 17, 0.55);
 }
 
 .landing-panel__box {
-  width: min(100%, 400px);
-  max-height: min(70dvh, 520px);
+  width: 100%;
+  max-width: 410px;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
-  padding: clamp(14px, 2.5vh, 20px) clamp(14px, 3vw, 20px);
-  border: var(--stroke) solid var(--landing-menu-line);
+  gap: 18px;
+  padding: 18px 18px 20px;
+  border: 4px solid #111111;
+  border-radius: 0;
   background: #ffffff;
-  color: var(--landing-ink);
+  color: #111111;
+  box-shadow: 6px 6px 0 #111111;
+  font-family: "Silkscreen", monospace;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
   text-align: left;
+  -webkit-font-smoothing: none;
 }
 
 .landing-panel__title {
-  margin: 0 0 10px;
-  font-family: "Press Start 2P", "Courier New", monospace;
-  font-size: clamp(12px, 2.4vw, 16px);
+  margin: 0;
+  padding: 6px 10px;
+  background: #111111;
+  color: #dcdcdc;
+  font-family: "Silkscreen", monospace;
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1.5;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
+  text-align: left;
   flex-shrink: 0;
 }
 
 .landing-panel__body {
-  margin: 0 0 18px;
+  margin: 0;
   min-height: 0;
   overflow: auto;
-  font-family: "VT323", "Courier New", monospace;
-  font-size: calc(var(--ui-font) * 1.15);
-  letter-spacing: 0.035em;
-  line-height: 1.25;
+  font-family: "Silkscreen", monospace;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
 }
 
-/* —— How to Play: 1-bit retro (dithered B&W) —— */
+/* —— How to Play: 1-bit retro inside the shared RPG modal —— */
 .landing-panel--howto .landing-panel__box {
-  --bw-ink: #1a1418;
+  --bw-ink: #111111;
   --bw-paper: #ffffff;
-  width: min(100%, 360px);
-  background: var(--bw-paper);
-  border: 3px solid var(--bw-ink);
-  color: var(--bw-ink);
   text-align: center;
-  box-shadow:
-    0 0 0 2px var(--bw-paper),
-    0 0 0 4px var(--bw-ink);
 }
 
 .landing-panel--howto .landing-panel__title {
-  color: var(--bw-ink);
-  text-align: center;
+  color: #dcdcdc;
+  text-align: left;
   -webkit-text-stroke: 0;
 }
 
@@ -822,7 +866,7 @@ body {
 }
 
 .landing-panel--howto .landing-panel__back {
-  color: var(--bw-ink);
+  color: #111111;
 }
 
 .gb-screen {
@@ -1144,14 +1188,14 @@ body {
   margin: 0;
   max-width: 28ch;
   padding: 8px 6px;
-  border: 2px solid var(--bw-ink, #1a1418);
-  font-family: "VT323", "Courier New", monospace;
-  font-size: calc(var(--ui-font) * 1.25);
-  line-height: 1.25;
-  letter-spacing: 0.04em;
+  border: 0;
+  font-family: "Silkscreen", monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: var(--bw-ink, #1a1418);
-  background: var(--bw-paper, #ffffff);
+  color: #111111;
+  background: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1178,7 +1222,7 @@ body {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
 }
 
 .archives-item {
@@ -1186,9 +1230,15 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: calc(36px * var(--ui-scale));
-  padding: 4px 2px;
-  border-bottom: 1px solid #e6e1e3;
+  min-height: 40px;
+  padding: 6px 4px;
+  border-bottom: 3px solid #111111;
+}
+
+.archives-item__left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .archives-item:last-child {
@@ -1196,16 +1246,19 @@ body {
 }
 
 .archives-day {
-  font-size: calc(var(--ui-font) * 1.2);
-  letter-spacing: 0.06em;
+  font-family: "Silkscreen", monospace;
+  font-size: 14px;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: inherit;
+  color: #111111;
   text-decoration: none;
 }
 
 a.archives-day:hover,
 a.archives-day:focus-visible {
   text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 
 .archives-item--today .archives-day {
@@ -1214,16 +1267,20 @@ a.archives-day:focus-visible {
 
 .archives-today {
   flex-shrink: 0;
-  padding: 2px 8px 0;
-  border: var(--stroke) solid var(--landing-menu-line);
-  background: var(--landing-ink);
-  color: #ffffff;
-  font-size: calc(var(--ui-font) * 0.95);
-  letter-spacing: 0.08em;
-  line-height: 1.2;
+  padding: 1px 6px;
+  border: 0;
+  background: #111111;
+  color: #dcdcdc;
+  font-family: "Silkscreen", monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
 }
 
 .landing-panel__back {
-  width: fit-content;
+  width: 100%;
   flex-shrink: 0;
+  border: 6px double #111111;
+  padding: 0 10px;
 }
