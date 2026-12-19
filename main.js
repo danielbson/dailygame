@@ -282,6 +282,9 @@ function setSelected(index) {
   landingOptions.forEach((option, i) => {
     option.classList.toggle("is-selected", i === selectedIndex);
   });
+  if (landingMenu.contains(document.activeElement)) {
+    landingOptions[selectedIndex].focus({ preventScroll: true });
+  }
 }
 
 function renderHowToBody() {
@@ -465,6 +468,7 @@ landingOptions.forEach((option, index) => {
     activateOption(option.dataset.action);
   });
   option.addEventListener("mouseenter", () => setSelected(index));
+  option.addEventListener("focus", () => setSelected(index));
 });
 
 landingPanelBack.addEventListener("click", closePanel);
