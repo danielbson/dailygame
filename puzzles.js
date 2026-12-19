@@ -147,11 +147,11 @@ export const PUZZLES = [
       1: "RUFF ONE.",
     },
     answers: [
-      { label: "Bella", pct: 31, model: "dog-spaniel" },
-      { label: "Max", pct: 24, model: "dog-lab" },
-      { label: "Luna", pct: 17, model: "dog-husky" },
-      { label: "Charlie", pct: 12, model: "dog-beagle" },
-      { label: "Cooper", pct: 8, model: "dog-corgi" },
+      { label: "Bella", pct: 31, model: "dog-maltese" },
+      { label: "Max", pct: 24, model: "dog-pomeranian" },
+      { label: "Luna", pct: 17, model: "dog-shiba" },
+      { label: "Charlie", pct: 12, model: "dog-corgi" },
+      { label: "Cooper", pct: 8, model: "dog-golden" },
     ],
   },
 ];

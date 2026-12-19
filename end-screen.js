@@ -5,7 +5,7 @@
 import { GAME_NAME, rankLine, rankTitle, shareText, shortUrl, statRows, formatCountdown } from "./results.js";
 import { renderShareImage } from "./share-image.js";
 
-const HEART_PATH = "M1 0h2v1h-2zM4 0h2v1h-2zM0 1h7v2h-7zM1 3h5v1h-5zM2 4h3v1h-3zM3 5h1v1h-1z";
+const HEART_PATH = "M1 0h2v1h1v-1h2v1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-2h1z";
 const ARROW_DOWN_PATH = "M0 0h5v1h-5zM1 1h3v1h-3zM2 2h1v1h-1z";
 const CURSOR_PATH = "M0 0h1v7h-1zM1 1h1v5h-1zM2 2h1v3h-1zM3 3h1v1h-1z";
 const FLASH_MS = 2000;
@@ -78,8 +78,9 @@ async function copyText(text) {
  *   nextPuzzleAt   Date the next puzzle comes out
  *   gameName       default GAME_NAME
  *   onViewStats    VIEW ALL STATS handler; without one the button says "COMING SOON!"
+ *   onClose        close handler; adds a close button, backdrop click, and Escape to dismiss
  *
- * Returns { element, destroy }.
+ * Returns { element, focus, destroy }.
  */
 export function mountEndScreen(parent, props) {
   const {
@@ -96,6 +97,7 @@ export function mountEndScreen(parent, props) {
     nextPuzzleAt,
     gameName = GAME_NAME,
     onViewStats = null,
+    onClose = null,
   } = props;
   const id = `end-${++mounted}`;
   const found = answers.filter((a) => a.found).length;
@@ -109,16 +111,27 @@ export function mountEndScreen(parent, props) {
     return t;
   };
 
-  const root = el("section", "end-screen");
-  root.setAttribute("role", "dialog");
-  root.setAttribute("aria-modal", "true");
-  root.setAttribute("aria-labelledby", `${id}-title`);
+  const root = el("div", "end-screen");
+  const dialog = el("section", "end-screen__dialog");
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-modal", "true");
+  dialog.setAttribute("aria-labelledby", `${id}-title`);
   const col = el("div", "end-screen__col");
-  root.append(col);
+  dialog.append(col);
+  root.append(dialog);
 
   // 1. Header bar
   const bar = el("header", "end-bar");
-  bar.append(el("span", "end-bar__name", gameName), el("span", "end-bar__day", `DAY ${dayNumber}`));
+  const barRight = el("div", "end-bar__right");
+  barRight.append(el("span", "end-bar__day", `DAY ${dayNumber}`));
+  if (onClose) {
+    const closeBtn = el("button", "end-bar__close", "×");
+    closeBtn.type = "button";
+    closeBtn.setAttribute("aria-label", "Close results");
+    closeBtn.addEventListener("click", () => onClose());
+    barRight.append(closeBtn);
+  }
+  bar.append(el("span", "end-bar__name", gameName), barRight);
 
   // 2. Result
   const result = el("div", "end-box end-result");
@@ -277,6 +290,20 @@ export function mountEndScreen(parent, props) {
   col.append(bar, result, items, status, menu, footer, live);
   parent.append(root);
 
+  const onBackdropClick = (e) => {
+    if (onClose && e.target === root) onClose();
+  };
+  const onKeyDown = (e) => {
+    if (onClose && e.key === "Escape") {
+      e.preventDefault();
+      onClose();
+    }
+  };
+  if (onClose) {
+    root.addEventListener("click", onBackdropClick);
+    document.addEventListener("keydown", onKeyDown);
+  }
+
   return {
     element: root,
     focus: () => title.focus({ preventScroll: true }),
@@ -284,6 +311,10 @@ export function mountEndScreen(parent, props) {
       for (const t of timers) clearTimeout(t);
       timers.clear();
       clearTimeout(tick);
+      if (onClose) {
+        root.removeEventListener("click", onBackdropClick);
+        document.removeEventListener("keydown", onKeyDown);
+      }
       if (imageUrl) URL.revokeObjectURL(imageUrl);
       root.remove();
     },

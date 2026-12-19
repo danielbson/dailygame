@@ -8,6 +8,7 @@ import { mountEndScreen } from "./end-screen.js";
 import { loadStats, recordResult, saveStats } from "./results.js";
 
 const form = document.getElementById("guess-form");
+const resultsBtn = document.getElementById("results-btn");
 const input = document.getElementById("guess-input");
 const submit = form.querySelector(".submit-btn");
 const timerEl = document.getElementById("guess-timer");
@@ -43,7 +44,7 @@ const titleStage = mountStage(document.getElementById("landing-visual"), "title"
   pixelScale: 2.0,
   shadow: false,
   pad: 1.02,
-  // Dead-on; content is optically centered in cat.js
+  // Dead-on; vertical placement is handled by .landing__visual margins.
   viewDir: [0, 0, 1],
   tiltDeg: 0,
   pivotY: 0,
@@ -136,16 +137,30 @@ function saveResult() {
   return stats;
 }
 
-/** Replace the game with the end screen, built from today's puzzle and the result. */
+let activeEndScreen = null;
+let lastEndScreenProps = null;
+
+function closeEndScreen() {
+  if (!activeEndScreen) return;
+  activeEndScreen.destroy();
+  activeEndScreen = null;
+  gameEl.inert = false;
+  helpBtn.inert = false;
+  menuBtn.inert = false;
+  resultsBtn.focus();
+}
+
+/** Open the end-of-game popup over the finished board, keeping the game state visible behind it. */
 function showEndScreen({ foundAt, heartsLeft, stats, rareDrop = null, beatPercent = null }) {
-  // Nothing under the end screen needs to keep drawing.
-  stage.dispose();
-  lives.dispose();
+  lastEndScreenProps = { foundAt, heartsLeft, stats, rareDrop, beatPercent };
+  form.hidden = true;
+  resultsBtn.hidden = false;
+  if (activeEndScreen) activeEndScreen.destroy();
   gameEl.inert = true;
+  helpBtn.inert = true;
+  menuBtn.inert = true;
   landing.inert = true;
-  helpBtn.hidden = true;
-  menuBtn.hidden = true;
-  const screen = mountEndScreen(document.getElementById("stage"), {
+  activeEndScreen = mountEndScreen(document.getElementById("stage"), {
     dayNumber: day,
     answers: puzzle.answers.map((a, i) => ({ label: a.label, percent: a.pct, found: foundAt(i) })),
     heartsLeft,
@@ -159,9 +174,14 @@ function showEndScreen({ foundAt, heartsLeft, stats, rareDrop = null, beatPercen
     shareUrl: `${location.origin}${location.pathname}`,
     emoji: puzzle.emoji,
     nextPuzzleAt: nextPuzzleAt(new Date()),
+    onClose: closeEndScreen,
   });
-  screen.focus();
+  activeEndScreen.focus();
 }
+
+resultsBtn.addEventListener("click", () => {
+  if (lastEndScreenProps) showEndScreen(lastEndScreenProps);
+});
 
 let secondsLeft = GUESS_SECONDS;
 let timerId = 0;
@@ -327,14 +347,34 @@ function renderHowToBody() {
   landingPanelBody.replaceChildren(screen, rule);
 }
 
+let archiveTargets = [];
+let archiveIndex = 0;
+
+function setArchiveSelected(index) {
+  if (!archiveTargets.length) return;
+  archiveIndex = (index + archiveTargets.length) % archiveTargets.length;
+  const target = archiveTargets[archiveIndex];
+  for (const el of archiveTargets) el.classList.toggle("is-selected", el === target);
+  target.scrollIntoView?.({ block: "nearest" });
+}
+
 function renderArchivesBody() {
   const list = document.createElement("ul");
   list.className = "archives-list";
+  const rows = [];
+
   // Newest first so today sits at the top.
   for (let d = day; d >= 1; d--) {
     const item = document.createElement("li");
     item.className = "archives-item";
 
+    const left = document.createElement("span");
+    left.className = "archives-item__left";
+    const cursor = document.createElement("span");
+    cursor.className = "landing__cursor";
+    cursor.setAttribute("aria-hidden", "true");
+
+    const rowIdx = rows.length;
     if (d === day) {
       item.classList.add("archives-item--today");
       const label = document.createElement("span");
@@ -343,18 +383,33 @@ function renderArchivesBody() {
       const badge = document.createElement("span");
       badge.className = "archives-today";
       badge.textContent = "TODAY";
-      item.append(label, badge);
+      left.append(cursor, label);
+      item.append(left, badge);
     } else {
       const link = document.createElement("a");
       link.className = "archives-day";
       link.href = `?day=${d}`;
       link.textContent = `DAY ${d}`;
-      item.appendChild(link);
+      link.addEventListener("focus", () => setArchiveSelected(rowIdx));
+      left.append(cursor, link);
+      item.appendChild(left);
     }
 
+    item.addEventListener("pointerenter", () => setArchiveSelected(rowIdx));
+    rows.push(item);
     list.appendChild(item);
   }
+
+  archiveTargets = [...rows, landingPanelBack];
+  const backIdx = archiveTargets.length - 1;
+  landingPanelBack.onpointerenter = () => setArchiveSelected(backIdx);
+  landingPanelBack.onfocus = () => {
+    if (landingPanel.classList.contains("landing-panel--archives")) {
+      setArchiveSelected(backIdx);
+    }
+  };
   landingPanelBody.replaceChildren(list);
+  setArchiveSelected(0);
 }
 
 function openPanel(action) {
@@ -362,17 +417,21 @@ function openPanel(action) {
     landingPanelTitle.textContent = "HOW TO PLAY";
     landingPanel.classList.remove("landing-panel--archives");
     landingPanel.classList.add("landing-panel--howto");
+    landingPanelBack.onpointerenter = null;
+    landingPanelBack.onfocus = null;
+    landingPanelBack.classList.add("is-selected");
     renderHowToBody();
+    landingPanel.hidden = false;
+    landingPanelBack.focus();
   } else if (action === "archives") {
     landingPanelTitle.textContent = "ARCHIVES";
     landingPanel.classList.remove("landing-panel--howto");
     landingPanel.classList.add("landing-panel--archives");
     renderArchivesBody();
+    landingPanel.hidden = false;
   } else {
     return;
   }
-  landingPanel.hidden = false;
-  landingPanelBack.focus();
 }
 
 function closePanel() {
@@ -414,6 +473,38 @@ landing.addEventListener("keydown", (event) => {
   if (landing.hidden || gameStarted) return;
 
   if (!landingPanel.hidden) {
+    if (landingPanel.classList.contains("landing-panel--archives")) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closePanel();
+        return;
+      }
+      if (event.key === "ArrowDown" || event.key === "s" || event.key === "S") {
+        event.preventDefault();
+        setArchiveSelected(archiveIndex + 1);
+        return;
+      }
+      if (event.key === "ArrowUp" || event.key === "w" || event.key === "W") {
+        event.preventDefault();
+        setArchiveSelected(archiveIndex - 1);
+        return;
+      }
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        const target = archiveTargets[archiveIndex];
+        if (!target || target === landingPanelBack) {
+          closePanel();
+        } else if (target.classList.contains("archives-item--today")) {
+          closePanel();
+          startGameFromLanding();
+        } else {
+          const link = target.querySelector("a");
+          if (link) location.href = link.href;
+        }
+        return;
+      }
+      return;
+    }
     if (event.key === "Escape" || event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       closePanel();
@@ -443,9 +534,15 @@ if (params.get("preview") === "end") {
   gameStarted = true;
   titleStage.dispose();
   landing.hidden = true;
+  gameEl.hidden = false;
+  helpBtn.hidden = false;
+  menuBtn.hidden = false;
+  const foundAt = (i) => i < puzzle.answers.length - 1;
+  puzzle.answers.forEach((_, i) => revealAnswer(i, { missed: !foundAt(i) }));
+  lives.lose(MAX_HEARTS - 1);
   const last = puzzle.answers.at(-1);
   showEndScreen({
-    foundAt: (i) => i < puzzle.answers.length - 1,
+    foundAt,
     heartsLeft: 2,
     stats: { played: 12, wins: 10, currentStreak: 4, bestStreak: 7 },
     rareDrop: { label: last.label, percent: 12 },
